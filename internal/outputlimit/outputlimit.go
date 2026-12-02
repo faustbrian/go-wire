@@ -35,7 +35,7 @@ func New(configured, fallback int64) (*Buffer, error) {
 func (b *Buffer) Write(payload []byte) (int, error) {
 	remaining := b.max - int64(b.buffer.Len())
 	if int64(len(payload)) <= remaining {
-		return b.buffer.Write(payload)
+		return b.buffer.Write(payload) //nolint:nilaway // New fails only for a negative limit, and every caller that ignores its error has already rejected negative limits.
 	}
 	if remaining == 0 {
 		return 0, ErrLimit
@@ -47,7 +47,7 @@ func (b *Buffer) Write(payload []byte) (int, error) {
 // Bytes returns an alias of retained output; later writes can invalidate or
 // modify it. Clone when an independent snapshot is required.
 func (b *Buffer) Bytes() []byte {
-	return b.buffer.Bytes()
+	return b.buffer.Bytes() //nolint:nilaway // New fails only for a negative limit, and every caller that ignores its error has already rejected negative limits.
 }
 
 // Len returns the number of retained bytes.

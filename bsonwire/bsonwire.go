@@ -278,6 +278,11 @@ func validateDocument(payload []byte, allowDuplicates bool) (bson.Raw, error) {
 			if err != nil {
 				return nil, err
 			}
+		case bson.TypeDouble, bson.TypeString, bson.TypeBinary, bson.TypeUndefined, bson.TypeObjectID,
+			bson.TypeBoolean, bson.TypeDateTime, bson.TypeNull, bson.TypeRegex, bson.TypeDBPointer,
+			bson.TypeJavaScript, bson.TypeSymbol, bson.TypeInt32, bson.TypeTimestamp, bson.TypeInt64,
+			bson.TypeDecimal128, bson.TypeMaxKey, bson.TypeMinKey:
+			fallthrough
 		default:
 			continue
 		}

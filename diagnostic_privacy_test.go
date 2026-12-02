@@ -126,7 +126,8 @@ func TestParsedSOAPFaultDiagnosticsArePrivateAndInspectable(t *testing.T) {
 	if fault.Fault.Code != secret || fault.Fault.Reason != secret || envelope.Fault.Code != secret || envelope.Fault.Reason != secret {
 		t.Fatal("fault diagnostic fields lost")
 	}
-	if err.Error() != "soap fault" || envelope.DecodeBody(&struct{}{}).Error() != "soap fault" {
+	bodyErr := envelope.DecodeBody(&struct{}{})
+	if err.Error() != "soap fault" || bodyErr == nil || bodyErr.Error() != "soap fault" {
 		t.Error("parsed fault text is not categorical")
 	}
 }

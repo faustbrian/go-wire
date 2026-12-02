@@ -234,7 +234,7 @@ func addBlockIndentIndicators(payload []byte, indent int, configuredMax int64) (
 	result := make([]byte, 0, capacity)
 	next := 0
 	for lineIndex, line := range lines {
-		if next == len(hints) || hints[next].line != lineIndex {
+		if next == len(hints) || hints[next].line != lineIndex { //nolint:nilaway // the length check short-circuits before a nil or empty hints slice is indexed.
 			result = append(result, line...)
 			continue
 		}

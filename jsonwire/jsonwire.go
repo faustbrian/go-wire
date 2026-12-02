@@ -249,7 +249,7 @@ func (walk *structure) value(decoder *json.Decoder, level int) error {
 				if _, exists := names[name]; exists {
 					return validationError("decode", errors.New("duplicate JSON object name"))
 				}
-				names[name] = struct{}{}
+				names[name] = struct{}{} //nolint:nilaway // names is allocated under the same DisallowDuplicateNames condition.
 			}
 			if err := walk.value(decoder, level); err != nil {
 				return err

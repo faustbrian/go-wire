@@ -202,7 +202,7 @@ func TestParseSOAP11FaultShape(t *testing.T) {
 	t.Parallel()
 
 	envelope, err := soap.Parse(readFixture(t, "soap11-fault.xml"), soap.ParseOptions{})
-	if !errors.Is(err, wire.ErrSOAPFault) {
+	if !errors.Is(err, wire.ErrSOAPFault) || envelope == nil {
 		t.Fatalf("Parse() error = %v", err)
 	}
 	fault := envelope.Fault
@@ -297,7 +297,7 @@ func TestDecodeBodyRejectsInvalidShapes(t *testing.T) {
 	assertKind(t, envelope.DecodeBody(&wrong), wire.ErrValidation)
 
 	faultEnvelope, faultErr := soap.Parse(readFixture(t, "soap11-fault.xml"), soap.ParseOptions{})
-	if !errors.Is(faultErr, wire.ErrSOAPFault) || !errors.Is(faultEnvelope.DecodeBody(&wrong), wire.ErrSOAPFault) {
+	if !errors.Is(faultErr, wire.ErrSOAPFault) || faultEnvelope == nil || !errors.Is(faultEnvelope.DecodeBody(&wrong), wire.ErrSOAPFault) {
 		t.Fatal("DecodeBody() did not preserve SOAP fault classification")
 	}
 
@@ -458,7 +458,7 @@ func TestMarshalFaultRoundTripsBothVersions(t *testing.T) {
 			t.Fatalf("MarshalFault() error = %v", err)
 		}
 		envelope, err := soap.Parse(payload, soap.ParseOptions{})
-		if !errors.Is(err, wire.ErrSOAPFault) {
+		if !errors.Is(err, wire.ErrSOAPFault) || envelope == nil {
 			t.Fatalf("Parse() error = %v", err)
 		}
 		if envelope.Fault.Code != fault.Code || envelope.Fault.Version != fault.Version ||
@@ -527,7 +527,7 @@ func TestMarshalFaultEscapesTextAndAttributeValues(t *testing.T) {
 		t.Fatal(err)
 	}
 	envelope, err := soap.Parse(payload, soap.ParseOptions{})
-	if !errors.Is(err, wire.ErrSOAPFault) {
+	if !errors.Is(err, wire.ErrSOAPFault) || envelope == nil {
 		t.Fatalf("Parse() error = %v", err)
 	}
 	if envelope.Fault.Code != fault.Code || len(envelope.Fault.Reasons) != 1 || envelope.Fault.Reasons[0] != fault.Reasons[0] {
