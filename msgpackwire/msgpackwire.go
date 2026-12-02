@@ -482,6 +482,9 @@ func validateNumericFit(source any, target reflect.Type) error {
 				return err
 			}
 		}
+	case reflect.Invalid, reflect.Bool, reflect.Uintptr, reflect.Complex64, reflect.Complex128, reflect.Chan,
+		reflect.Func, reflect.Pointer, reflect.String, reflect.UnsafePointer:
+		// Other values need no handling here.
 	}
 	return nil
 }
@@ -585,6 +588,10 @@ func integerValue(source any) (int64, bool) {
 		if unsigned <= math.MaxInt64 {
 			return int64(unsigned), true
 		}
+	case reflect.Invalid, reflect.Bool, reflect.Uintptr, reflect.Float32, reflect.Float64, reflect.Complex64,
+		reflect.Complex128, reflect.Array, reflect.Chan, reflect.Func, reflect.Interface, reflect.Map,
+		reflect.Pointer, reflect.Slice, reflect.String, reflect.Struct, reflect.UnsafePointer:
+		// Other values need no handling here.
 	}
 	return 0, false
 }
@@ -599,6 +606,10 @@ func unsignedValue(source any) (uint64, bool) {
 		if signed >= 0 {
 			return uint64(signed), true
 		}
+	case reflect.Invalid, reflect.Bool, reflect.Uintptr, reflect.Float32, reflect.Float64, reflect.Complex64,
+		reflect.Complex128, reflect.Array, reflect.Chan, reflect.Func, reflect.Interface, reflect.Map,
+		reflect.Pointer, reflect.Slice, reflect.String, reflect.Struct, reflect.UnsafePointer:
+		// Other values need no handling here.
 	}
 	return 0, false
 }

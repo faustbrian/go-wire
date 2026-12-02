@@ -214,7 +214,7 @@ func TestEncodeOrderedDocumentsAreDeterministic(t *testing.T) {
 	if err := bsonwire.Decode(first, &decoded, bsonwire.DecodeOptions{}); err != nil {
 		t.Fatal(err)
 	}
-	if decoded[0].Key != "a" || decoded[1].Key != "z" {
+	if len(decoded) != 2 || decoded[0].Key != "a" || decoded[1].Key != "z" {
 		t.Fatalf("Decode() order = %#v", decoded)
 	}
 }

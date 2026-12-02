@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- List every value explicitly in the BSON type and `reflect.Kind` switches
+  for the Golib lint floor. Encoding and decoding results are unchanged.
+
 ## [3.2.0] - 2026-11-04
 
 ### Added

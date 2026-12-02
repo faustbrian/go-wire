@@ -82,6 +82,11 @@ func rejectProjectedKeys(source any, target reflect.Type, loose bool, budget *ad
 			}
 		}
 		return nil
+	case reflect.Invalid, reflect.Bool, reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
+		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr,
+		reflect.Float32, reflect.Float64, reflect.Complex64, reflect.Complex128, reflect.Array, reflect.Chan,
+		reflect.Func, reflect.Pointer, reflect.Slice, reflect.String, reflect.UnsafePointer:
+		// Other values need no handling here.
 	}
 	if items, ok := source.([]any); ok {
 		switch target.Kind() {
@@ -107,6 +112,11 @@ func rejectProjectedKeys(source any, target reflect.Type, loose bool, budget *ad
 					}
 				}
 			}
+		case reflect.Invalid, reflect.Bool, reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
+			reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr,
+			reflect.Float32, reflect.Float64, reflect.Complex64, reflect.Complex128, reflect.Chan, reflect.Func,
+			reflect.Map, reflect.Pointer, reflect.String, reflect.UnsafePointer:
+			// Other values need no handling here.
 		}
 	}
 	return nil
@@ -191,6 +201,11 @@ func projectedKey(source any, target reflect.Type, loose bool) (any, bool) {
 				if bytes, ok := source.([]byte); ok {
 					return string(bytes), true
 				}
+			case reflect.Invalid, reflect.Bool, reflect.Int, reflect.Int64, reflect.Uint, reflect.Uint64,
+				reflect.Uintptr, reflect.Float64, reflect.Complex64, reflect.Complex128, reflect.Array, reflect.Chan,
+				reflect.Func, reflect.Interface, reflect.Map, reflect.Pointer, reflect.String, reflect.Struct,
+				reflect.UnsafePointer:
+				// Other values need no handling here.
 			}
 		}
 		return source, value.Comparable()
@@ -288,6 +303,9 @@ func projectedKey(source any, target reflect.Type, loose bool) (any, bool) {
 			}
 		}
 		return keys, true
+	case reflect.Invalid, reflect.Uintptr, reflect.Complex64, reflect.Complex128, reflect.Chan, reflect.Func,
+		reflect.Interface, reflect.Map, reflect.Pointer, reflect.Slice, reflect.Struct, reflect.UnsafePointer:
+		// Other values need no handling here.
 	}
 	return value.Interface(), true
 }

@@ -133,7 +133,7 @@ func Encode(value any, options EncodeOptions) ([]byte, error) {
 	if err != nil {
 		return nil, wrap(wire.ErrorKindValidation, "encode options", err)
 	}
-	err = mode.NewEncoder(output).Encode(value)
+	err = mode.NewEncoder(output).Encode(value) //nolint:nilaway // EncMode cannot fail for the validated constants above, so mode is non-nil.
 	if err != nil {
 		if errors.Is(err, outputlimit.ErrLimit) {
 			return nil, wrap(wire.ErrorKindSizeLimit, "encode", errors.Join(ErrPayloadTooLarge, err))

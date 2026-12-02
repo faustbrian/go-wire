@@ -147,9 +147,9 @@ func TestOrdinaryProjectionKnownFieldRouting(t *testing.T) {
 	type destination struct {
 		Ignored int `msgpack:"-"`
 		//lint:ignore U1000 Reflection fixture verifies the driver's metadata field is not projected.
-		_msgpack struct{} //nolint:unused // Reflection fixture verifies the driver's metadata field is not projected.
+		_msgpack struct{}
 		//lint:ignore U1000 Reflection fixture verifies an unexported field is not projected.
-		private int //nolint:unused // Reflection fixture verifies an unexported field is not projected.
+		private int
 		Values  map[[1]int]int
 	}
 	target := reflect.TypeFor[destination]()

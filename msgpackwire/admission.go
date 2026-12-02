@@ -60,6 +60,10 @@ func arrayProjectionUnits(target reflect.Type, limit int64) (storage, preparatio
 		case reflect.Bool, reflect.String, reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
 			reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Float32, reflect.Float64:
 			return 1, 1, 0, true, limit >= 1
+		case reflect.Invalid, reflect.Uintptr, reflect.Complex64, reflect.Complex128, reflect.Array, reflect.Chan,
+			reflect.Func, reflect.Interface, reflect.Map, reflect.Pointer, reflect.Slice, reflect.Struct,
+			reflect.UnsafePointer:
+			fallthrough
 		default:
 			return 0, 0, 0, false, true
 		}

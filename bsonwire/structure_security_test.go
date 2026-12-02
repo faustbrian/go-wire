@@ -52,6 +52,9 @@ func TestCodeWithScopeDuplicatePolicy(t *testing.T) {
 		if err := bsonwire.Decode(raw, &target, bsonwire.DecodeOptions{AllowDuplicateKeys: true}); err != nil {
 			t.Fatal("valid duplicate opt-in decode failed")
 		}
+		if len(target) == 0 {
+			t.Fatal("valid duplicate opt-in decode returned no elements")
+		}
 		scope, ok := target[0].Value.(bsonwire.CodeWithScope)
 		if !ok {
 			t.Fatal("scope type lost")
@@ -82,7 +85,7 @@ func TestMalformedNestedStructureRejectedBeforeDecoderCallback(t *testing.T) {
 			target := new(structureRecordingTarget)
 			err := bsonwire.Decode(payload, target, bsonwire.DecodeOptions{AllowDuplicateKeys: allow})
 			var classified *wire.Error
-			if !errors.Is(err, wire.ErrParse) || !errors.As(err, &classified) || classified.Err == nil {
+			if err == nil || !errors.Is(err, wire.ErrParse) || !errors.As(err, &classified) || classified.Err == nil {
 				t.Error("malformed nested structure was not rejected with retained cause")
 			}
 			if target.calls != 0 {
@@ -108,7 +111,7 @@ func TestMalformedScopeBoundariesRejectedBeforeDecoderCallback(t *testing.T) {
 				target := new(structureRecordingTarget)
 				err := bsonwire.Decode(payload, target, bsonwire.DecodeOptions{AllowDuplicateKeys: allow})
 				var classified *wire.Error
-				if !errors.Is(err, wire.ErrParse) || !errors.As(err, &classified) || classified.Err == nil {
+				if err == nil || !errors.Is(err, wire.ErrParse) || !errors.As(err, &classified) || classified.Err == nil {
 					t.Fatal("malformed scope was not rejected with retained cause")
 				}
 				if err.Error() != "wire: parse failure" || !errors.Is(errors.Unwrap(err), classified.Err) {
@@ -134,7 +137,7 @@ func assertStructureCallbackBoundary(t *testing.T, payload []byte, rejected bool
 			continue
 		}
 		var classified *wire.Error
-		if !errors.Is(err, wire.ErrParse) || !errors.As(err, &classified) || classified.Err == nil {
+		if err == nil || !errors.Is(err, wire.ErrParse) || !errors.As(err, &classified) || classified.Err == nil {
 			t.Fatal("invalid structure was not rejected with retained parse cause")
 		}
 		if err.Error() != "wire: parse failure" || !errors.Is(errors.Unwrap(err), classified.Err) {
