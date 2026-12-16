@@ -1,0 +1,82 @@
+{
+  "schema_version": 2,
+  "entries": [
+    {
+      "rule_id": "nil-flow",
+      "path": "cborwire/cborwire.go",
+      "message_key": "nil-method-call",
+      "source_fingerprint": "26f3bcecec388d8a8434851dc0c73b78de5707202237af260405dcac11ec18ab",
+      "count": 1
+    },
+    {
+      "rule_id": "unread-test-case-field",
+      "path": "internal/semver/semver_test.go",
+      "message_key": "unread-test-case-field",
+      "source_fingerprint": "22bc094ee9c8053aa4885f7c674ed1e008b51ae7bcb5393dfd391fbbe6b138f3",
+      "count": 1
+    },
+    {
+      "rule_id": "nil-flow",
+      "path": "jsonwire/jsonwire.go",
+      "message_key": "nil-field-access",
+      "source_fingerprint": "26f3bcecec388d8a8434851dc0c73b78de5707202237af260405dcac11ec18ab",
+      "count": 1
+    },
+    {
+      "rule_id": "nil-flow",
+      "path": "jsonwire/jsonwire.go",
+      "message_key": "nil-map-write",
+      "source_fingerprint": "2074c875e357bd55340741df7223bd6537b8c89cb0db86cf623c32fd074f7e9b",
+      "count": 1
+    },
+    {
+      "rule_id": "nil-flow",
+      "path": "msgpackwire/ordinary_projection_support_internal_test.go",
+      "message_key": "nil-method-call",
+      "source_fingerprint": "259e9e3f5099abb4fae79212aafca59adcc0c6db1770494c7fca2e8f79a96afb",
+      "count": 1
+    },
+    {
+      "rule_id": "nil-flow",
+      "path": "msgpackwire/ordinary_projection_support_internal_test.go",
+      "message_key": "nil-method-call",
+      "source_fingerprint": "fa23fa3a06441257e03d77f47694f49a55854e38ee2c569360e4e00fe9beda15",
+      "count": 1
+    },
+    {
+      "rule_id": "nil-flow",
+      "path": "msgpackwire/projection.go",
+      "message_key": "nil-method-call",
+      "source_fingerprint": "1aa25cc8608023ee2023feb7311b82e29a927bba03233d8d984c352ace798a65",
+      "count": 1
+    },
+    {
+      "rule_id": "nil-flow",
+      "path": "soap/soap.go",
+      "message_key": "nil-field-access",
+      "source_fingerprint": "419d063949e05559d060b3eeb2f8467005562be7e501cec5987fa7140b2fd94b",
+      "count": 2
+    },
+    {
+      "rule_id": "nil-flow",
+      "path": "soap/soap.go",
+      "message_key": "nil-field-access",
+      "source_fingerprint": "8d5f199d8b106220a86bf6c9fb188b792f6cc707fe7047911e69b181ac6f0832",
+      "count": 3
+    },
+    {
+      "rule_id": "resource-not-closed",
+      "path": "xmlwire/xmlwire.go",
+      "message_key": "resource-not-closed",
+      "source_fingerprint": "c5a5ef62afed3eb8f3dae5291be8f9575f99a1afaf84235347208b161a7c6235",
+      "count": 1
+    },
+    {
+      "rule_id": "resource-not-closed",
+      "path": "yamlwire/yamlwire.go",
+      "message_key": "resource-not-closed",
+      "source_fingerprint": "776939c0823e1667ed4abd5db5bf978ca2eead29b4e48ee64510361afbdda564",
+      "count": 1
+    }
+  ]
+}
