@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Run CI with this repository's own `scripts/check.sh` and standard tools
+  pinned in `tools/go.mod`: `go vet`, race-enabled tests, glippy, govulncheck,
+  gosec, gitleaks and apidiff, plus the existing conformance and fuzz
+  scripts. The repository no longer depends on go-library-tools;
+  `.golib.yaml`, `modules.json`, `packages.json`, the cspell setup, the API
+  text baselines and the `.verification` evidence are removed.
 - List every value explicitly in the BSON type and `reflect.Kind` switches
   for the Golib lint floor. Encoding and decoding results are unchanged.
 

@@ -30,5 +30,4 @@
 - [Package map](docs/package-map.md)
 - [Repository Standards](docs/repository-standards.md)
 - [Wire threat model](docs/security-threat-model-v1.md)
-- [Source documentation audit](docs/source-documentation-audit.md)
 - [Wire Specification Decisions](docs/specification-decisions.md)
