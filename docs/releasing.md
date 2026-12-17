@@ -11,21 +11,20 @@ migration notes, and verify dependency/provenance changes.
 ## Verification
 
 ```sh
-make check-full
+scripts/check.sh
 ```
 
-Format-specific fuzz targets, 100% meaningful production coverage, API
-inventory checks, documentation links, and vulnerability scanning are release
-gates.
+Format-specific fuzz targets, API compatibility, documentation links, and
+vulnerability scanning are release gates.
 
 ## Tagging and publication
 
-The repository has no automatic tag-triggered publisher. Dispatch the owned
-`ci.yml` workflow with `release_dry_run=true` and inspect every required result
-for the actual candidate. Hosted gates do not publish a release.
+The repository has no automatic tag-triggered publisher. Inspect every
+required CI result for the actual candidate. Hosted gates do not publish a
+release.
 
 For the local maintainer route, `scripts/release.sh major` checks a clean,
-synchronized main and the dated changelog, runs `make check-full`, and creates an
+synchronized main and the dated changelog, runs `scripts/check.sh`, and creates an
 annotated tag. Use the trusted maintainer signing key for publication,
 verify the new remote tag target, and never move an existing release tag.
 

@@ -39,11 +39,9 @@ benchmark, fuzz, and security gates. The supported minimum is Go 1.27.0,
 as declared in `go.mod` and the module manifest. Dependency review runs on
 pull requests; reachable dependency scanning uses `govulncheck`.
 
-The current Make interface is `check`, `ci`, `cohesion`, `inventory`, and
-`repository-check`. Formatting, race, coverage, analyzer, fuzz, benchmark,
-and vulnerability checks are gates inside the library tool, not separate
-Make targets. A release rehearsal uses the manual CI input
-`release_dry_run`; tags do not automatically publish releases. Follow the
+`scripts/check.sh` runs vet, race-enabled tests, glippy lint, vulnerability
+scanning and gosec; CI also runs the API comparison, conformance and fuzz
+smoke checks. Tags do not automatically publish releases. Follow the
 [release guide](releasing.md) for guarded tagging and manual publication.
 
 The package family shares the `GO-SAFETY-1` baseline. It forbids `unsafe`,

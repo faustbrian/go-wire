@@ -1,6 +1,6 @@
 # wire Documentation
 
-[Repository entry](../README.md) · [Versioned ecosystem](https://github.com/faustbrian/go-library-tools/tree/v1.4.0/docs/ecosystem)
+[Repository entry](../README.md)
 
 Use this index to select an explicit wire format and understand its limits.
 
@@ -60,6 +60,5 @@ Use this index to select an explicit wire format and understand its limits.
 - [Repository Standards](repository-standards.md) — `docs/repository-standards.md`
 - [Wire threat model](security-threat-model-v1.md) — `docs/security-threat-model-v1.md`
 - [Security](security.md) — `docs/security.md`
-- [Source documentation audit](source-documentation-audit.md) — `docs/source-documentation-audit.md`
 - [Wire Specification Decisions](specification-decisions.md) — `docs/specification-decisions.md`
 - [Troubleshooting](troubleshooting.md) — `docs/troubleshooting.md`
