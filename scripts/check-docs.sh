@@ -4,7 +4,7 @@ set -euo pipefail
 required=(
   .gitattributes
   .gitignore
-  .golangci.yml
+  .glippy.toml
   AGENTS.md
   CHANGELOG.md
   CLAUDE.md

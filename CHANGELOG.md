@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.1] - 2026-12-27
+
 ### Changed
 
 - Use the stable YAML v4 loader limits so clients selecting v4.0.0 can
@@ -561,7 +563,8 @@ prose-only release alignment is outside that frozen history range.
 - The final hardening verdict records Go 1.25 compatibility, symmetric bounded
   APIs, current direct codec dependencies, and the remaining upstream risks.
 
-[Unreleased]: https://github.com/faustbrian/go-wire/compare/v3.2.0...HEAD
+[Unreleased]: https://github.com/faustbrian/go-wire/compare/v3.2.1...HEAD
+[3.2.1]: https://github.com/faustbrian/go-wire/compare/v3.2.0...v3.2.1
 [3.2.0]: https://github.com/faustbrian/go-wire/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/faustbrian/go-wire/compare/v3.0.3...v3.1.0
 [3.0.3]: https://github.com/faustbrian/go-wire/compare/v3.0.2...v3.0.3
