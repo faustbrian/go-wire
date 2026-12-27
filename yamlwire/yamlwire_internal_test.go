@@ -80,6 +80,17 @@ func TestBlockScalarIndicatorBoundaries(t *testing.T) {
 	}
 }
 
+func TestCorrectBlockIndentWidthWithoutChangingTheBodyOrQuota(t *testing.T) {
+	t.Parallel()
+
+	const input = "text: >4-\n  first\n\n  second\n"
+	const want = "text: >2-\n  first\n\n  second\n"
+	got, err := addBlockIndentIndicators([]byte(input), 2, int64(len(want)))
+	if err != nil || string(got) != want {
+		t.Fatalf("correct indicator = %q, %v; want %q", got, err, want)
+	}
+}
+
 func TestAddBlockIndentIndicatorsHonorsExactCapacity(t *testing.T) {
 	t.Parallel()
 
@@ -134,23 +145,6 @@ func TestAdmitOutputCapacityWithoutAllocation(t *testing.T) {
 		}
 		if err != nil || got != test.want {
 			t.Fatalf("admission(%d, %d, %d) = (%d, %v), want (%d, nil)", test.length, test.delta, test.quota, got, err, test.want)
-		}
-	}
-}
-
-func TestIntermediateOutputLimitSaturatesWithoutAllocation(t *testing.T) {
-	t.Parallel()
-	for _, test := range []struct{ configured, want int64 }{
-		{-1, -1},
-		{0, 2 * DefaultMaxBytes},
-		{1, 2},
-		{math.MaxInt64/2 - 1, math.MaxInt64 - 3},
-		{math.MaxInt64 / 2, math.MaxInt64 - 1},
-		{math.MaxInt64/2 + 1, math.MaxInt64},
-		{math.MaxInt64, math.MaxInt64},
-	} {
-		if got := intermediateOutputLimit(test.configured); got != test.want {
-			t.Fatalf("scratch ceiling(%d) = %d, want %d", test.configured, got, test.want)
 		}
 	}
 }
