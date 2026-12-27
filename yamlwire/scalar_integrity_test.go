@@ -51,6 +51,32 @@ func TestEncodePreservesScalarSyntaxAndBlockContents(t *testing.T) {
 	}
 }
 
+func TestEncodeProtectsMarkerLikeLinesInsideCompactMappingValues(t *testing.T) {
+	t.Parallel()
+
+	const body = " leading\nfoo: |\nlast"
+	value := []map[string]string{{"text": body}}
+	options := yamlwire.EncodeOptions{Indent: 3}
+	payload, err := yamlwire.Encode(value, options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []map[string]string
+	if err := yaml.Load(payload, &got, yaml.WithV4Defaults()); err != nil || !reflect.DeepEqual(got, value) {
+		t.Fatalf("stable loader read %#v, %v; want %#v", got, err, value)
+	}
+	var out bytes.Buffer
+	options.MaxBytes = int64(len(payload))
+	if err := yamlwire.EncodeWriter(&out, value, options); err != nil || !bytes.Equal(out.Bytes(), payload) {
+		t.Fatalf("exact-limit writer emitted %q, %v; want %q", out.Bytes(), err, payload)
+	}
+	out.Reset()
+	options.MaxBytes--
+	if err := yamlwire.EncodeWriter(&out, value, options); !errors.Is(err, wire.ErrSizeLimit) || out.Len() != 0 {
+		t.Fatalf("short quota published %d bytes, error %v", out.Len(), err)
+	}
+}
+
 func TestEncodeWriterPreservesScalarSyntaxAndFinalQuota(t *testing.T) {
 	t.Parallel()
 	for _, value := range []any{

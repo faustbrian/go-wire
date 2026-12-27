@@ -13,7 +13,7 @@ import (
 	"github.com/faustbrian/go-wire/v3/internal/outputlimit"
 	"github.com/faustbrian/go-wire/v3/internal/valuecheck"
 	"go.yaml.in/yaml/v4"
-	"go.yaml.in/yaml/v4/plugin/limit"
+	"go.yaml.in/yaml/v4/plugin/loaderlimits"
 )
 
 // DefaultMaxBytes is the default maximum YAML stream size.
@@ -98,8 +98,8 @@ func DecodeReader(reader io.Reader, target any, options DecodeOptions) error {
 
 // Encode borrows a stable acyclic value and uses the pinned dumper with sorted
 // mappings and block-scalar repair, not arbitrary YAML canonicalization. Custom
-// node order/marshalers remain caller-owned. A bounded scratch stream can be up
-// to twice the final byte quota before normalization; failure returns no payload.
+// node order and marshalers remain caller-owned. The byte limit applies before
+// and after adding indentation hints. Failure returns no bytes.
 func Encode(value any, options EncodeOptions) ([]byte, error) {
 	return encode(value, options, yaml.NewDumper)
 }
@@ -125,12 +125,8 @@ func encode(
 	if options.DefaultSequenceIndent {
 		yamlOptions = append(yamlOptions, yaml.WithCompactSeqIndent(false))
 	}
-	// The pinned folded emitter can insert an extra LF beside each authored
-	// LF. Each removed byte has a retained break partner, so at most twice
-	// the final quota is needed before normalization. Do not allocate from
-	// this ceiling; the buffer grows only as the provider produces bytes.
-	intermediateMax := intermediateOutputLimit(options.MaxBytes)
-	output, err := outputlimit.New(intermediateMax, DefaultMaxBytes)
+	// Adding or correcting indentation hints cannot shorten the emitted stream.
+	output, err := outputlimit.New(options.MaxBytes, DefaultMaxBytes)
 	if err != nil {
 		return nil, wrap(wire.ErrorKindValidation, "encode options", err)
 	}
@@ -180,7 +176,6 @@ func addBlockIndentIndicators(payload []byte, indent int, configuredMax int64) (
 	}
 	var hints []hint
 	additions, bodyIndent := 0, 0
-	foldedChanged := false
 	var context scalarTextContext
 	for lineIndex, line := range lines {
 		if len(bytes.TrimSpace(line)) == 0 {
@@ -206,11 +201,6 @@ func addBlockIndentIndicators(payload []byte, indent int, configuredMax int64) (
 			width = 2
 		}
 		bodyIndent = header.parentIndent + width
-		if line[header.index] == '>' {
-			delta, changed := preserveFoldedBreaks(lines[lineIndex+1:], bodyIndent)
-			additions += delta
-			foldedChanged = foldedChanged || changed
-		}
 		index, replace := header.index+1, false
 		if header.digit > 0 {
 			index, replace = header.digit, true
@@ -228,7 +218,7 @@ func addBlockIndentIndicators(payload []byte, indent int, configuredMax int64) (
 	if err != nil {
 		return nil, err
 	}
-	if len(hints) == 0 && !foldedChanged {
+	if len(hints) == 0 {
 		return payload, nil
 	}
 	result := make([]byte, 0, capacity)
@@ -250,62 +240,6 @@ func addBlockIndentIndicators(payload []byte, indent int, configuredMax int64) (
 	return result, nil
 }
 
-// preserveFoldedBreaks corrects the pinned emitter's fixed-origin LF
-// lookahead using its actual folded body. It never visits the represented
-// graph or re-evaluates a Marshaler. Blank logical lines belong to this body;
-// the first nonblank line outside its indentation ends it.
-func preserveFoldedBreaks(lines [][]byte, indent int) (int, bool) {
-	end, first := len(lines), -1
-	for i, line := range lines {
-		content := bytes.TrimRight(line, "\r\n\u0085\u2028\u2029")
-		if len(content) == 0 {
-			continue
-		}
-		if leadingSpaces(content) < indent {
-			end = i
-			break
-		}
-		// The emitter writes indentation only immediately before an
-		// authored non-break character. Empty body breaks are unindented.
-		if first < 0 {
-			first = i
-		}
-	}
-	if first < 0 {
-		return 0, false
-	}
-	leading := lines[first][indent] == ' ' || lines[first][indent] == '\t'
-	delta, changed := 0, false
-	for i := first; i < end; i++ {
-		line := lines[i]
-		content := bytes.TrimRight(line, "\r\n\u0085\u2028\u2029")
-		if len(content) == 0 || content[indent] == ' ' || content[indent] == '\t' || !bytes.HasSuffix(line, []byte{'\n'}) {
-			continue
-		}
-		// Every intervening blank line is crossed only once: the outer loop
-		// ignores them, and no two content lines share their following run.
-		next := i + 1
-		for next < end && len(bytes.TrimRight(lines[next], "\r\n\u0085\u2028\u2029")) == 0 {
-			next++
-		}
-		ordinary := next < end && lines[next][indent] != ' ' && lines[next][indent] != '\t'
-		if leading && ordinary {
-			lines[i] = append(append([]byte(nil), line...), '\n')
-			delta++
-			changed = true
-		} else if !leading && !ordinary && bytes.Equal(lines[i+1], []byte{'\n'}) {
-			// A second LF proves a compensating break is present. The
-			// splitter retains a following slice for every LF; a sibling
-			// ending this body is nonblank and cannot match the second LF.
-			// A lone closing LF may represent no final authored break.
-			lines[i] = line[:len(line)-1]
-			delta--
-			changed = true
-		}
-	}
-	return delta, changed
-}
-
 type scalarHeader struct {
 	index, digit, parentIndent int
 	sequence                   bool
@@ -320,7 +254,7 @@ func leadingSpaces(line []byte) int {
 var (
 	dumperLineBreaks   = regexp.MustCompile(`\r\n|[\r\n\x{0085}\x{2028}\x{2029}]`)
 	dumperScalarPrefix = regexp.MustCompile(`^ *(?:[-?:] +)*`)
-	dumperBlockHints   = regexp.MustCompile(`^(?:([2-9]))?[+-]?(?: +(?:#.*)?)?$`)
+	dumperBlockHints   = regexp.MustCompile(`^(?:([1-9]))?[+-]?(?: +(?:#.*)?)?$`)
 )
 
 // blockScalarHeader recognizes scalar syntax in dumper-produced lines,
@@ -394,9 +328,8 @@ func blockScalarHeader(line []byte) scalarHeader {
 		return absent
 	}
 	header := scalarHeader{index: start, parentIndent: parent, sequence: sequence}
-	// The pinned dumper emits original explicit widths only in 2..9.
-	// Normalization may write width 1 at an odd grid boundary, but never
-	// feeds its own output back through this recognizer.
+	// Compact sequence mappings can emit a one-column block indent.
+	// Recognize it so marker-like lines stay inside the scalar body.
 	hints := dumperBlockHints.FindSubmatchIndex(line[start+1:])
 	if hints == nil {
 		return absent
@@ -574,9 +507,9 @@ func baseDecodeYAMLOptions(options DecodeOptions) []yaml.Option {
 		yaml.WithUniqueKeys(!options.AllowDuplicateKeys),
 	}
 	if needsLimitPlugin(options) {
-		limitOptions := make([]limit.Option, 0, 2)
+		limitOptions := make([]loaderlimits.Option, 0, 2)
 		if depthLimitEnabled(options.MaxDepth) {
-			limitOptions = append(limitOptions, limit.DepthFunc(func(depth int, _ *limit.DepthContext) error {
+			limitOptions = append(limitOptions, loaderlimits.DepthFunc(func(depth int, _ *loaderlimits.DepthContext) error {
 				if exceedsDepth(depth, options.MaxDepth) {
 					return errDepthLimit
 				}
@@ -584,7 +517,7 @@ func baseDecodeYAMLOptions(options DecodeOptions) []yaml.Option {
 			}))
 		}
 		if aliasLimitEnabled(options.DisallowAliases, options.MaxAliases) {
-			limitOptions = append(limitOptions, limit.AliasFunc(func(aliasCount, _ int) error {
+			limitOptions = append(limitOptions, loaderlimits.AliasFunc(func(aliasCount, _ int) error {
 				if aliasesDisabled(options.DisallowAliases, aliasCount) {
 					return errAliasesDisabled
 				}
@@ -594,7 +527,7 @@ func baseDecodeYAMLOptions(options DecodeOptions) []yaml.Option {
 				return nil
 			}))
 		}
-		yamlOptions = append(yamlOptions, yaml.WithPlugin(limit.New(limitOptions...)))
+		yamlOptions = append(yamlOptions, yaml.WithPlugin(loaderlimits.New(limitOptions...)))
 	}
 	return yamlOptions
 }
@@ -626,21 +559,6 @@ func admitOutputCapacity(length, delta int, maxBytes int64) (int, error) {
 		return 0, outputlimit.ErrLimit
 	}
 	return capacity, nil
-}
-
-// intermediateOutputLimit leaves invalid negative limits for validation and
-// saturates the doubled scratch ceiling without a quota-sized allocation.
-func intermediateOutputLimit(maxBytes int64) int64 {
-	if maxBytes < 0 {
-		return maxBytes
-	}
-	if maxBytes == 0 {
-		maxBytes = DefaultMaxBytes
-	}
-	if maxBytes > math.MaxInt64/2 {
-		return math.MaxInt64
-	}
-	return maxBytes * 2
 }
 
 func needsLimitPlugin(options DecodeOptions) bool {

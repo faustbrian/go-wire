@@ -25,12 +25,10 @@ inputs are already-resident application values. Returned payloads stay inside
 the configured output byte quota and writer APIs publish only a complete
 encoded value; destination failures remain `wire.ErrWrite`.
 
-YAML additionally retains provider output in a bounded normalization buffer
-of at most twice the final quota (saturated at the representable byte limit).
-The pinned folded emitter can add an extra LF beside an authored LF; correcting
-that output can shrink it before final admission. Each removed LF has a
-retained break partner. The buffer grows from produced bytes, not the quota,
-and final output includes all indentation hints and folding corrections.
+YAML bounds the dumper stream by the final quota before it adds explicit
+indentation hints. The stable emitter preserves folded line breaks. Hints
+can only add bytes or replace a width digit, so normalization checks the
+resulting length before allocating a second buffer.
 
 ## Findings
 
@@ -84,7 +82,8 @@ Differential regressions explicitly prove that `encoding/json` replaces the
 invalid UTF-8 rejected by default by `jsonwire`, and that `ReplaceInvalidUTF8`
 reproduces that replacement, MessagePack and CBOR dependency defaults
 retain the last duplicate key, the BSON driver preserves duplicates in `D`,
-and YAML rc.6 rejects its own implicit-indentation tab-leading block output.
+and the stable YAML loader reads tab-leading multiline values emitted by both
+the upstream dumper and the wrapper without changing their text.
 These are pinned dependency observations; wrapper policy is the guarantee.
 
 Cross-format writer tests cover explicit destination errors, partial writes,

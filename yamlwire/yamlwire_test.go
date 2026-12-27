@@ -134,6 +134,15 @@ func TestDecodeDefinesTagsImplicitTypesAndNonJSONKeys(t *testing.T) {
 		t.Fatalf("implicit values = %#v", implicit)
 	}
 
+	var mapping yaml.Node
+	if err := yamlwire.Decode([]byte(": item\n"), &mapping, yamlwire.DecodeOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	key := mapping.Content[0].Content[0]
+	if key.Tag != "!!null" || key.Value != "" {
+		t.Fatalf("omitted mapping key = %#v", key)
+	}
+
 	var numericKey map[int]string
 	if err := yamlwire.Decode([]byte("1: one\n"), &numericKey, yamlwire.DecodeOptions{}); err != nil {
 		t.Fatal(err)
@@ -141,6 +150,24 @@ func TestDecodeDefinesTagsImplicitTypesAndNonJSONKeys(t *testing.T) {
 	if numericKey[1] != "one" {
 		t.Fatalf("numeric-key map = %#v", numericKey)
 	}
+}
+
+func TestDecodeAllowsExactlyTheConfiguredAliasCount(t *testing.T) {
+	t.Parallel()
+
+	const pair = "base: &entry one\nfirst: *entry\nsecond: *entry\n"
+	options := yamlwire.DecodeOptions{MaxAliases: 2, MaxDepth: 8}
+	var decoded map[string]string
+	if err := yamlwire.DecodeReader(strings.NewReader(pair), &decoded, options); err != nil {
+		t.Fatalf("two aliases at the limit: %v", err)
+	}
+	for _, name := range []string{"base", "first", "second"} {
+		if value := decoded[name]; value != "one" {
+			t.Fatalf("%s = %q, want one", name, value)
+		}
+	}
+	err := yamlwire.Decode([]byte(pair+"third: *entry\n"), &decoded, options)
+	assertKind(t, err, wire.ErrSizeLimit)
 }
 
 func TestDecodeEnforcesDepthLimit(t *testing.T) {
@@ -169,6 +196,12 @@ func TestDecodeClassifiesBuiltInResourceProtectionAsSizeLimit(t *testing.T) {
 			assertKind(t, yamlwire.Decode(payload, &got, yamlwire.DecodeOptions{
 				MaxBytes: 2 << 20,
 			}), wire.ErrSizeLimit)
+			if name == "alias expansion" {
+				// A custom depth callback must not remove the default alias check.
+				assertKind(t, yamlwire.Decode(payload, &got, yamlwire.DecodeOptions{
+					MaxBytes: 2 << 20, MaxDepth: 32,
+				}), wire.ErrSizeLimit)
+			}
 		})
 	}
 }

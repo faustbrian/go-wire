@@ -73,7 +73,7 @@ func TestBSONRejectsDuplicatePreservedByDependency(t *testing.T) {
 	}
 }
 
-func TestYAMLRepairsDependencyBlockIndentDifferential(t *testing.T) {
+func TestYAMLBlockScalarsAgreeWithStableLoader(t *testing.T) {
 	t.Parallel()
 
 	value := struct {
@@ -83,9 +83,11 @@ func TestYAMLRepairsDependencyBlockIndentDifferential(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var dependencyTarget any
-	if err := yaml.Load(dependency, &dependencyTarget, yaml.WithV4Defaults()); err == nil {
-		t.Fatalf("dependency unexpectedly accepted its implicit block output %q", dependency)
+	var dependencyTarget struct {
+		Text string `yaml:"text"`
+	}
+	if err := yaml.Load(dependency, &dependencyTarget, yaml.WithV4Defaults()); err != nil || dependencyTarget.Text != value.Text {
+		t.Fatalf("dependency read = %#v, %v; payload %q", dependencyTarget, err, dependency)
 	}
 
 	payload, err := yamlwire.Encode(value, yamlwire.EncodeOptions{})
@@ -95,6 +97,10 @@ func TestYAMLRepairsDependencyBlockIndentDifferential(t *testing.T) {
 	var target struct {
 		Text string `yaml:"text"`
 	}
+	if err := yaml.Load(payload, &target, yaml.WithV4Defaults()); err != nil || target.Text != value.Text {
+		t.Fatalf("peer read of wire output = %#v, %v; payload %q", target, err, payload)
+	}
+	target.Text = ""
 	if err := yamlwire.Decode(payload, &target, yamlwire.DecodeOptions{}); err != nil || target.Text != value.Text {
 		t.Fatalf("wire result = %#v, %v; payload %q", target, err, payload)
 	}
