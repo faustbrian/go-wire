@@ -134,6 +134,15 @@ func TestDecodeDefinesTagsImplicitTypesAndNonJSONKeys(t *testing.T) {
 		t.Fatalf("implicit values = %#v", implicit)
 	}
 
+	var mapping yaml.Node
+	if err := yamlwire.Decode([]byte(": item\n"), &mapping, yamlwire.DecodeOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	key := mapping.Content[0].Content[0]
+	if key.Tag != "!!null" || key.Value != "" {
+		t.Fatalf("omitted mapping key = %#v", key)
+	}
+
 	var numericKey map[int]string
 	if err := yamlwire.Decode([]byte("1: one\n"), &numericKey, yamlwire.DecodeOptions{}); err != nil {
 		t.Fatal(err)

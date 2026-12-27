@@ -254,7 +254,7 @@ func leadingSpaces(line []byte) int {
 var (
 	dumperLineBreaks   = regexp.MustCompile(`\r\n|[\r\n\x{0085}\x{2028}\x{2029}]`)
 	dumperScalarPrefix = regexp.MustCompile(`^ *(?:[-?:] +)*`)
-	dumperBlockHints   = regexp.MustCompile(`^(?:([2-9]))?[+-]?(?: +(?:#.*)?)?$`)
+	dumperBlockHints   = regexp.MustCompile(`^(?:([1-9]))?[+-]?(?: +(?:#.*)?)?$`)
 )
 
 // blockScalarHeader recognizes scalar syntax in dumper-produced lines,
@@ -328,9 +328,8 @@ func blockScalarHeader(line []byte) scalarHeader {
 		return absent
 	}
 	header := scalarHeader{index: start, parentIndent: parent, sequence: sequence}
-	// The pinned dumper emits original explicit widths only in 2..9.
-	// Normalization may write width 1 at an odd grid boundary, but never
-	// feeds its own output back through this recognizer.
+	// Compact sequence mappings can emit a one-column block indent.
+	// Recognize it so marker-like lines stay inside the scalar body.
 	hints := dumperBlockHints.FindSubmatchIndex(line[start+1:])
 	if hints == nil {
 		return absent

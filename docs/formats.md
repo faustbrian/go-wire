@@ -124,6 +124,8 @@ never replaced or written as a character reference. SOAP encoding stays UTF-8.
   compatibility rules. It is not JSON and can represent non-JSON keys/tags.
 - Custom tags remain visible when decoding to `yaml.Node`; core-schema booleans
   and integers resolve to native values, and typed maps can use non-string keys.
+- An omitted mapping key decodes as null under v4.0.0. A successful decode
+  into a struct does not validate required keys or values.
 
 ### TOML
 

@@ -13,7 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   build. Its emitter preserves folded line breaks directly. Do not apply
   the release candidate's extra newline correction a second time.
   The depth and alias options and the output byte limit still apply.
-
+  The stable parser accepts omitted mapping keys as null. Applications
+  that require named keys must validate the decoded mapping.
 - Run CI with this repository's own `scripts/check.sh` and standard tools
   pinned in `tools/go.mod`: `go vet`, race-enabled tests, glippy, govulncheck,
   gosec, gitleaks and apidiff, plus the existing conformance and fuzz
