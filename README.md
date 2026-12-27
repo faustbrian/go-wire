@@ -13,15 +13,15 @@ write APIs.
 
 ## Status
 
-The latest published stable release is v3.2.0, using
+The latest published stable release is v3.2.1, using
 `github.com/faustbrian/go-wire/v3` for the v3 MessagePack admission and
 projection contract. Version 2 remains available for consumers not migrating,
 but does not include those narrowed controls. See the
 [versioned threat model](docs/security-threat-model-v1.md) before adoption.
 
-The v3.2.0 minor release adds optional jsonwire decode budgets, exact numbers
-for untyped targets and target-free validation, and xmlwire single-byte output
-charsets and `Nillable`. The installation command below selects it.
+Version 3.2.1 works with stable YAML v4 and preserves multiline content
+in compact mappings. The stable parser treats an omitted mapping key
+as null. Validate required names when you load application configuration.
 
 ## Requirements
 
@@ -30,7 +30,7 @@ charsets and `Nillable`. The installation command below selects it.
 ## Installation
 
 ```sh
-go get github.com/faustbrian/go-wire/v3@v3.2.0
+go get github.com/faustbrian/go-wire/v3@v3.2.1
 ```
 
 Import format packages explicitly, such as
