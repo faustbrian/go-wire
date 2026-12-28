@@ -13,11 +13,15 @@ write APIs.
 
 ## Status
 
-The latest published stable release is v3.2.1, using
+The latest published stable release is v3.3.0, using
 `github.com/faustbrian/go-wire/v3` for the v3 MessagePack admission and
 projection contract. Version 2 remains available for consumers not migrating,
 but does not include those narrowed controls. See the
 [versioned threat model](docs/security-threat-model-v1.md) before adoption.
+
+Version 3.3.0 adds two optional limits for JSON. Set `MaxArrayElements`
+to cap each array separately and `MaxValueDepth` to count steps from the
+root to any value. Zero leaves each limit off.
 
 Version 3.2.1 works with stable YAML v4 and preserves multiline content
 in compact mappings. The stable parser treats an omitted mapping key
@@ -30,7 +34,7 @@ as null. Validate required names when you load application configuration.
 ## Installation
 
 ```sh
-go get github.com/faustbrian/go-wire/v3@v3.2.1
+go get github.com/faustbrian/go-wire/v3@v3.3.0
 ```
 
 Import format packages explicitly, such as
