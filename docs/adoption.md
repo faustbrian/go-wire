@@ -121,6 +121,11 @@ bytes, and error classification are compatibility-sensitive even if function
 signatures do not change. Dependency upgrades receive the same
 wire-compatibility review as first-party changes.
 
+Version 3.3.0 adds two optional JSON limits. Set `MaxArrayElements` for
+a limit per array rather than per payload. Use `MaxValueDepth` to count
+steps to every value, including scalars. Unkeyed `jsonwire.DecodeOptions`
+literals must use field names before upgrading.
+
 Published v3.2.0 adds opt-in jsonwire budgets, `UseNumber` and `Validate`,
 and xmlwire output charsets and `Nillable`; v3.1.0 does not include them.
 Zero-valued options keep v3.1.0 behavior and no major-import change is

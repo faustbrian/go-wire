@@ -17,11 +17,15 @@ write APIs.
 
 ## Status
 
-The latest published stable release is v3.2.1, using
+The latest published stable release is v3.3.0, using
 `github.com/faustbrian/go-wire/v3` for the v3 MessagePack admission and
 projection contract. Version 2 remains available for consumers not migrating,
 but does not include those narrowed controls. See the
 [versioned threat model](docs/security-threat-model-v1.md) before adoption.
+
+Version 3.3.0 adds two optional limits for JSON. Set `MaxArrayElements`
+to cap each array separately and `MaxValueDepth` to count steps from the
+root to any value. Zero leaves each limit off.
 
 Version 3.2.1 works with stable YAML v4 and preserves multiline content
 in compact mappings. The stable parser treats an omitted mapping key
@@ -34,7 +38,7 @@ as null. Validate required names when you load application configuration.
 ## Installation
 
 ```sh
-go get github.com/faustbrian/go-wire/v3@v3.2.1
+go get github.com/faustbrian/go-wire/v3@v3.3.0
 ```
 
 Import format packages explicitly, such as
@@ -204,7 +208,7 @@ the same major; keep all imports within it. Existing v2 consumers remain on
 their selected version until deliberately migrated.
 
 ```sh
-go get github.com/faustbrian/go-wire/v3@v3.2.1
+go get github.com/faustbrian/go-wire/v3@v3.3.0
 ```
 
 The module supports Go 1.27.0 and newer. The
@@ -562,6 +566,11 @@ normalization, SOAP fault mapping, accepted syntax, numeric conversion, emitted
 bytes, and error classification are compatibility-sensitive even if function
 signatures do not change. Dependency upgrades receive the same
 wire-compatibility review as first-party changes.
+
+Version 3.3.0 adds two optional JSON limits. Set `MaxArrayElements` for
+a limit per array rather than per payload. Use `MaxValueDepth` to count
+steps to every value, including scalars. Unkeyed `jsonwire.DecodeOptions`
+literals must use field names before upgrading.
 
 Published v3.2.0 adds opt-in jsonwire budgets, `UseNumber` and `Validate`,
 and xmlwire output charsets and `Nillable`; v3.1.0 does not include them.
@@ -2514,7 +2523,7 @@ compatibility plan.
 ## Supported Versions
 
 The latest published stable major is
-[`github.com/faustbrian/go-wire/v3` v3.2.1](https://github.com/faustbrian/go-wire/releases/tag/v3.2.1).
+[`github.com/faustbrian/go-wire/v3` v3.3.0](https://github.com/faustbrian/go-wire/releases/tag/v3.3.0).
 V2.0.0 remains available at its separate module path, without v3's narrowed
 MessagePack admission and projection contract. The original v1 default-error
 rendering is not the categorical error contract introduced in v2; do not
@@ -2607,6 +2616,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [3.3.0] - 2026-12-28
 
 ### Added
 
@@ -3170,7 +3181,8 @@ prose-only release alignment is outside that frozen history range.
 - The final hardening verdict records Go 1.25 compatibility, symmetric bounded
   APIs, current direct codec dependencies, and the remaining upstream risks.
 
-[Unreleased]: https://github.com/faustbrian/go-wire/compare/v3.2.1...HEAD
+[Unreleased]: https://github.com/faustbrian/go-wire/compare/v3.3.0...HEAD
+[3.3.0]: https://github.com/faustbrian/go-wire/compare/v3.2.1...v3.3.0
 [3.2.1]: https://github.com/faustbrian/go-wire/compare/v3.2.0...v3.2.1
 [3.2.0]: https://github.com/faustbrian/go-wire/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/faustbrian/go-wire/compare/v3.0.3...v3.1.0
