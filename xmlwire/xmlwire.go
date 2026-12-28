@@ -131,9 +131,6 @@ func Encode(value any, options EncodeOptions) ([]byte, error) {
 	if err != nil {
 		return nil, validationError("encode options", err)
 	}
-	if options.MaxBytes < 0 {
-		return nil, validationError("encode options", errors.New("max bytes must not be negative"))
-	}
 	maxBytes := options.MaxBytes
 	if maxBytes == 0 {
 		maxBytes = DefaultMaxBytes
@@ -143,10 +140,11 @@ func Encode(value any, options EncodeOptions) ([]byte, error) {
 	// UTF-8 form is admitted up to three times the limit and the converted
 	// output is checked against the limit itself.
 	utf8Limit := maxBytes
-	if encoding.encode != nil {
-		utf8Limit = maxBytes * 3
-		if maxBytes > math.MaxInt64/3 {
-			utf8Limit = math.MaxInt64
+	// Leave negative values for outputlimit.New to reject before encoding.
+	if encoding.encode != nil && maxBytes > 0 {
+		utf8Limit = math.MaxInt64
+		if maxBytes <= math.MaxInt64/3 {
+			utf8Limit = maxBytes * 3
 		}
 	}
 	output, err := outputlimit.New(utf8Limit, DefaultMaxBytes)

@@ -2,6 +2,7 @@ package xmlwire_test
 
 import (
 	"errors"
+	"math"
 	"testing"
 
 	"github.com/faustbrian/go-wire/v3"
@@ -26,8 +27,13 @@ func TestEncodeEnforcesOutputLimit(t *testing.T) {
 	if got, err := xmlwire.Encode(value, xmlwire.EncodeOptions{MaxBytes: int64(len(payload))}); err != nil || string(got) != string(payload) {
 		t.Fatalf("exact Encode() = %q, %v", got, err)
 	}
-	if _, err := xmlwire.Encode(value, xmlwire.EncodeOptions{MaxBytes: -1}); !errors.Is(err, wire.ErrValidation) {
-		t.Fatalf("negative error = %v", err)
+	for _, charset := range []string{"utf-8", "windows-1252"} {
+		for _, limit := range []int64{-1, math.MinInt64, math.MinInt64 / 2} {
+			got, err := xmlwire.Encode(value, xmlwire.EncodeOptions{Charset: charset, MaxBytes: limit})
+			if got != nil || !errors.Is(err, wire.ErrValidation) {
+				t.Fatalf("Encode(%s, limit %d) = %q, %v; want no output and validation error", charset, limit, got, err)
+			}
+		}
 	}
 	if _, err := xmlwire.Encode(value, xmlwire.EncodeOptions{MaxBytes: 1, IncludeHeader: true}); !errors.Is(err, wire.ErrSizeLimit) {
 		t.Fatalf("header error = %v", err)

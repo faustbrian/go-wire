@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/xml"
 	"io"
+	"math"
 	"strings"
 	"testing"
 
@@ -79,6 +80,35 @@ func TestEncodeCharsetLabelsAndDefaults(t *testing.T) {
 	}
 	_, err = xmlwire.Encode(charsetRecord{City: "Turku"}, xmlwire.EncodeOptions{Charset: "koi8-r"})
 	assertKind(t, err, wire.ErrValidation)
+}
+
+func TestEncodeRejectsLongCharsetLabelsBeforeTrimming(t *testing.T) {
+	t.Parallel()
+
+	const label = "ascii"
+	accepted := strings.Repeat(" ", 64-len(label)) + label
+	input := charsetRecord{City: "Turku"}
+	if _, err := xmlwire.Encode(input, xmlwire.EncodeOptions{Charset: accepted}); err != nil {
+		t.Fatalf("64-byte charset: %v", err)
+	}
+	payload, err := xmlwire.Encode(input, xmlwire.EncodeOptions{Charset: accepted + " "})
+	assertKind(t, err, wire.ErrValidation)
+	if payload != nil {
+		t.Fatalf("long charset returned %q", payload)
+	}
+}
+
+func TestEncodeSingleByteQuotaDoesNotOverflow(t *testing.T) {
+	t.Parallel()
+
+	input := charsetRecord{City: "€"}
+	want := []byte("<request><City>\x80</City></request>")
+	for _, limit := range []int64{math.MaxInt64 / 3, math.MaxInt64/3 + 1, math.MaxInt64} {
+		encoded, err := xmlwire.Encode(input, xmlwire.EncodeOptions{Charset: "windows-1252", MaxBytes: limit})
+		if err != nil || !bytes.Equal(encoded, want) {
+			t.Fatalf("Encode(limit %d) = %q, %v; want %q", limit, encoded, err, want)
+		}
+	}
 }
 
 func TestEncodeCharsetMaxBytesCapsReturnedBytes(t *testing.T) {

@@ -3,6 +3,7 @@ package xmlwire_test
 import (
 	"bytes"
 	"encoding/xml"
+	"errors"
 	"strconv"
 	"strings"
 	"testing"
@@ -111,6 +112,33 @@ func TestNillableEncodesValueNilAndAbsence(t *testing.T) {
 	omitted, err := xmlwire.Encode(nillableRecord{}, xmlwire.EncodeOptions{})
 	if err != nil || string(omitted) != `<record></record>` {
 		t.Fatalf("Encode(absent) = %s, %v", omitted, err)
+	}
+}
+
+func TestNillablePreservesXMLStreamErrors(t *testing.T) {
+	t.Parallel()
+
+	// Direct encoding/xml consumers do not run the whole-document preflight.
+	for _, raw := range []string{
+		`<record><Distance>12`,
+		`<record ` + xsiNamespace + `><Distance i:nil="true">`,
+	} {
+		var record nillableRecord
+		err := xml.Unmarshal([]byte(raw), &record)
+		var syntax *xml.SyntaxError
+		if !errors.As(err, &syntax) {
+			t.Fatalf("Unmarshal(%q) = %v, want XML syntax error", raw, err)
+		}
+	}
+
+	var out bytes.Buffer
+	encoder := xml.NewEncoder(&out)
+	value := xmlwire.Nillable[string]{Present: true, Null: true}
+	if err := value.MarshalXML(encoder, xml.StartElement{}); err == nil {
+		t.Fatal("MarshalXML accepted an unnamed nil element")
+	}
+	if err := encoder.Close(); err != nil || out.Len() != 0 {
+		t.Fatalf("invalid element left output %q, close error %v", out.String(), err)
 	}
 }
 
