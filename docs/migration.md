@@ -101,8 +101,9 @@ Behavior differences:
 - invalid UTF-8 is rejected instead of being replaced with U+FFFD, unless
   `ReplaceInvalidUTF8` explicitly selects encoding/json's replacement;
 - `MaxNestedLevels` optionally bounds nesting before assignment, and
-  `MaxValues`, `MaxObjectMembers` and `MaxNumberBytes` optionally bound the
-  value count, object size and number length;
+  `MaxValues`, `MaxObjectMembers`, `MaxArrayElements`, `MaxValueDepth` and
+  `MaxNumberBytes` optionally bound the value count, members per object,
+  elements per array, depth from the root and number length;
 - `UseNumber` replaces `json.Decoder.UseNumber()` and keeps exact
   `json.Number` text in interface-typed destinations;
 - invalid targets use `wire.ErrTarget`, byte limits use `wire.ErrSizeLimit`,

@@ -43,6 +43,69 @@ func TestDecodeCanBoundObjectMembers(t *testing.T) {
 	assertKind(t, jsonwire.Decode(payload, &over, jsonwire.DecodeOptions{MaxObjectMembers: 2}), wire.ErrSizeLimit)
 }
 
+func TestArrayElementsAreCountedPerArray(t *testing.T) {
+	t.Parallel()
+
+	options := jsonwire.DecodeOptions{MaxArrayElements: 2}
+	for _, raw := range []string{`[]`, `[[1,2],[true,null]]`, `{"a":1,"b":2,"c":[{},[]]}`} {
+		if err := jsonwire.Validate([]byte(raw), options); err != nil {
+			t.Fatalf("Validate(%s) = %v", raw, err)
+		}
+	}
+	for _, raw := range []string{`[1,2,3]`, `{"a":[[],null,{}]}`, `[[1,2,3]]`} {
+		assertKind(t, jsonwire.ValidateReader(strings.NewReader(raw), options), wire.ErrSizeLimit)
+		target := json.RawMessage("unchanged")
+		assertKind(t, jsonwire.Decode([]byte(raw), &target, options), wire.ErrSizeLimit)
+		if string(target) != "unchanged" {
+			t.Fatalf("array refusal changed target to %s", target)
+		}
+	}
+}
+
+func TestArrayLimitDoesNotCountSiblingElements(t *testing.T) {
+	t.Parallel()
+
+	const limit = 4096
+	items := strings.Repeat("0,", limit-1) + "0"
+	payload := []byte(`{"a":[` + items + `],"b":[` + items + `]}`)
+	var result map[string][]int
+	if err := jsonwire.Decode(payload, &result, jsonwire.DecodeOptions{MaxArrayElements: limit}); err != nil {
+		t.Fatal(err)
+	}
+	if len(result["a"]) != limit || len(result["b"]) != limit {
+		t.Fatal("lost array elements")
+	}
+	over := []byte(`{"a":[` + items + `,1]}`)
+	assertKind(t, jsonwire.Validate(over, jsonwire.DecodeOptions{MaxArrayElements: limit}), wire.ErrSizeLimit)
+	if err := jsonwire.Validate(over, jsonwire.DecodeOptions{}); err != nil {
+		t.Fatalf("disabled cap refused array: %v", err)
+	}
+}
+
+func TestValueDepthCountsEdgesToScalarsAndContainers(t *testing.T) {
+	t.Parallel()
+
+	options := jsonwire.DecodeOptions{MaxValueDepth: 1}
+	for _, raw := range []string{`0`, `[null,{},[]]`, `{"a":1,"b":[]}`} {
+		if err := jsonwire.Validate([]byte(raw), options); err != nil {
+			t.Fatalf("Validate(%s) = %v", raw, err)
+		}
+	}
+	for _, raw := range []string{`[[0]]`, `{"a":{"b":null}}`, `[{"a":[]}]`} {
+		var target any
+		assertKind(t, jsonwire.DecodeReader(strings.NewReader(raw), &target, options), wire.ErrSizeLimit)
+		if target != nil {
+			t.Fatalf("depth refusal assigned %#v", target)
+		}
+		var diagnostic *wire.Error
+		err := jsonwire.Validate([]byte(raw), options)
+		assertKind(t, err, wire.ErrSizeLimit)
+		if !errors.As(err, &diagnostic) || diagnostic.Op != "validate" {
+			t.Fatalf("Validate(%s) error = %#v", raw, err)
+		}
+	}
+}
+
 func TestDecodeCanBoundNumberLength(t *testing.T) {
 	t.Parallel()
 
@@ -62,7 +125,10 @@ func TestDecodeCanBoundNumberLength(t *testing.T) {
 func TestDecodeBudgetsRejectNegativeOptions(t *testing.T) {
 	t.Parallel()
 
-	for _, options := range []jsonwire.DecodeOptions{{MaxValues: -1}, {MaxObjectMembers: -1}, {MaxNumberBytes: -1}} {
+	for _, options := range []jsonwire.DecodeOptions{
+		{MaxValues: -1}, {MaxObjectMembers: -1}, {MaxNumberBytes: -1},
+		{MaxArrayElements: -1}, {MaxValueDepth: -1},
+	} {
 		var target any
 		assertKind(t, jsonwire.Decode([]byte(`1`), &target, options), wire.ErrValidation)
 		assertKind(t, jsonwire.Validate([]byte(`1`), options), wire.ErrValidation)
