@@ -64,6 +64,15 @@ type DecodeOptions struct {
 	// Typed numeric destinations and json.Unmarshaler implementations, including
 	// their own inner decoding, are unaffected.
 	UseNumber bool
+	// MaxArrayElements limits the number of direct elements in each array.
+	// Zero disables the limit. Negative values fail validation. An excess
+	// matches wire.ErrSizeLimit before assignment.
+	MaxArrayElements int
+	// MaxValueDepth limits the depth of any value, including scalars. The
+	// root has depth zero and each object member value or array element adds
+	// one. Zero disables the limit. Negative values fail validation. An
+	// excess matches wire.ErrSizeLimit before assignment.
+	MaxValueDepth int
 }
 
 // EncodeOptions controls JSON encoding behavior.
@@ -108,7 +117,8 @@ func DecodeReader(reader io.Reader, target any, options DecodeOptions) error {
 		return err
 	}
 	if options.DisallowDuplicateNames || options.MaxNestedLevels > 0 || options.MaxValues > 0 ||
-		options.MaxObjectMembers > 0 || options.MaxNumberBytes > 0 {
+		options.MaxObjectMembers > 0 || options.MaxNumberBytes > 0 || options.MaxArrayElements > 0 ||
+		options.MaxValueDepth > 0 {
 		if err := validateStructure(payload, options); err != nil {
 			return err
 		}
@@ -134,9 +144,10 @@ func DecodeReader(reader io.Reader, target any, options DecodeOptions) error {
 // Validate checks that payload is exactly one UTF-8 JSON value within
 // MaxBytes and the structural options, without decoding into a target. It
 // applies DisallowDuplicateNames, MaxNestedLevels, MaxValues,
-// MaxObjectMembers, MaxNumberBytes and ReplaceInvalidUTF8;
-// DisallowUnknownFields and UseNumber only affect target decoding and are
-// ignored. Numbers outside the float64 range are valid JSON and are accepted.
+// MaxObjectMembers, MaxArrayElements, MaxValueDepth, MaxNumberBytes and
+// ReplaceInvalidUTF8. DisallowUnknownFields and UseNumber only affect
+// target decoding and are ignored. Numbers outside the float64 range are
+// valid JSON and are accepted.
 func Validate(payload []byte, options DecodeOptions) error {
 	return ValidateReader(bytes.NewReader(payload), options)
 }
@@ -157,7 +168,8 @@ func admit(reader io.Reader, options DecodeOptions, op string) ([]byte, error) {
 	if options.MaxNestedLevels < 0 || options.MaxNestedLevels > maxNestedLevelsLimit {
 		return nil, validationError(op, errors.New("max nested levels must be between 0 and 10000"))
 	}
-	if options.MaxValues < 0 || options.MaxObjectMembers < 0 || options.MaxNumberBytes < 0 {
+	if options.MaxValues < 0 || options.MaxObjectMembers < 0 || options.MaxNumberBytes < 0 ||
+		options.MaxArrayElements < 0 || options.MaxValueDepth < 0 {
 		return nil, validationError(op, errors.New("structural budgets must not be negative"))
 	}
 	payload, err := readBounded(reader, options.MaxBytes)
@@ -206,6 +218,9 @@ func (walk *structure) value(decoder *json.Decoder, level int) error {
 	token, err := decoder.Token()
 	if err != nil {
 		return decodeError(err)
+	}
+	if walk.options.MaxValueDepth > 0 && level > walk.options.MaxValueDepth {
+		return sizeLimitError(fmt.Errorf("JSON value exceeds depth %d", walk.options.MaxValueDepth))
 	}
 	walk.values++
 	if walk.options.MaxValues > 0 && walk.values > walk.options.MaxValues {
@@ -260,7 +275,10 @@ func (walk *structure) value(decoder *json.Decoder, level int) error {
 	}
 	// A delimiter returned at the beginning of a JSON value can only be '[' or
 	// '{'; the object case is handled above.
-	for decoder.More() {
+	for elements := 0; decoder.More(); elements++ {
+		if walk.options.MaxArrayElements > 0 && elements >= walk.options.MaxArrayElements {
+			return sizeLimitError(fmt.Errorf("JSON array exceeds %d elements", walk.options.MaxArrayElements))
+		}
 		if err := walk.value(decoder, level); err != nil {
 			return err
 		}

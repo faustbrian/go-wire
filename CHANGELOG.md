@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Bound each JSON array with `jsonwire.DecodeOptions.MaxArrayElements` and
+  the depth of any value with `MaxValueDepth`. Both limits are optional.
+  Decoding and validation enforce them before assigning to a target.
+
 ## [3.2.1] - 2026-12-27
 
 ### Changed

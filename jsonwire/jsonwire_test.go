@@ -289,6 +289,10 @@ func FuzzDecode(f *testing.F) {
 	f.Add([]byte{'{', '"', 'v', '"', ':', '"', 0xff, '"', '}'})
 	f.Add([]byte("{\"v\":\"\xed\xa0\x80\xc0\x80\xe2\x82\"}"))
 	f.Add([]byte(`{"n":1e400}`))
+	f.Add([]byte(`[[1,2],[null,true]]`))
+	f.Add([]byte(`{"a":[0,1,2]}`))
+	f.Add([]byte(`[[[[]]]]`))
+	f.Add([]byte(`[[[0]]]`))
 	f.Add([]byte{})
 	f.Add([]byte(" \t\r\n"))
 	f.Add([]byte("\xef\xbb\xbf{\"bom\":true}"))
@@ -315,12 +319,18 @@ func FuzzDecode(f *testing.F) {
 		}
 		// Budgets refuse exactly the payloads an independent tree count exceeds.
 		// Duplicate names merge in the tree, so only distinct-name payloads apply.
-		budgets := jsonwire.DecodeOptions{MaxBytes: 64 << 10, MaxValues: 8, MaxObjectMembers: 3, MaxNumberBytes: 6}
+		budgets := jsonwire.DecodeOptions{
+			MaxBytes: 64 << 10, MaxValues: 8, MaxObjectMembers: 3, MaxNumberBytes: 6,
+			MaxArrayElements: 2, MaxValueDepth: 3,
+		}
 		if decodeErr == nil && jsonwire.Validate(payload, jsonwire.DecodeOptions{MaxBytes: 64 << 10, DisallowDuplicateNames: true}) == nil {
-			values, members, numberBytes := measureJSON(exact)
-			within := values <= budgets.MaxValues && members <= budgets.MaxObjectMembers && numberBytes <= budgets.MaxNumberBytes
+			var got jsonMeasures
+			got.visit(exact, 0)
+			within := got.values <= budgets.MaxValues && got.members <= budgets.MaxObjectMembers &&
+				got.numberBytes <= budgets.MaxNumberBytes && got.elements <= budgets.MaxArrayElements &&
+				got.depth <= budgets.MaxValueDepth
 			if err := jsonwire.Validate(payload, budgets); (err == nil) != within {
-				t.Fatalf("Validate(budgets) = %v for values=%d members=%d numberBytes=%d", err, values, members, numberBytes)
+				t.Fatalf("Validate(budgets) = %v for %+v", err, got)
 			}
 		}
 		// Replacement must decode exactly what encoding/json decodes whenever
@@ -338,30 +348,28 @@ func FuzzDecode(f *testing.F) {
 	})
 }
 
-// measureJSON counts values, the largest object and the longest number text in
-// an exact-number decoded tree, independently of the streaming budget walk.
-func measureJSON(value any) (values, members, numberBytes int) {
-	values = 1
+// jsonMeasures collects independent budget measurements from the decoded tree.
+type jsonMeasures struct {
+	values, members, numberBytes, elements, depth int
+}
+
+func (m *jsonMeasures) visit(value any, depth int) {
+	m.values++
+	m.depth = max(m.depth, depth)
 	switch value := value.(type) {
 	case map[string]any:
-		members = len(value)
+		m.members = max(m.members, len(value))
 		for _, child := range value {
-			childValues, childMembers, childNumber := measureJSON(child)
-			values += childValues
-			members = max(members, childMembers)
-			numberBytes = max(numberBytes, childNumber)
+			m.visit(child, depth+1)
 		}
 	case []any:
+		m.elements = max(m.elements, len(value))
 		for _, child := range value {
-			childValues, childMembers, childNumber := measureJSON(child)
-			values += childValues
-			members = max(members, childMembers)
-			numberBytes = max(numberBytes, childNumber)
+			m.visit(child, depth+1)
 		}
 	case json.Number:
-		numberBytes = len(value)
+		m.numberBytes = max(m.numberBytes, len(value))
 	}
-	return values, members, numberBytes
 }
 
 // BenchmarkDecode buffers and decodes the fixed JSON message fixture using default

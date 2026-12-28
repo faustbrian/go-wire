@@ -156,9 +156,10 @@ Authority URL: https://www.rfc-editor.org/rfc/rfc8949.txt
   XML/SOAP depth, YAML alias/depth, MessagePack depth/collection, CBOR
   dependency limits and the optional JSON `MaxNestedLevels` budget (zero keeps
   encoding/json's 10,000 levels) remain explicit, as do the optional JSON
-  `MaxValues`, `MaxObjectMembers` and `MaxNumberBytes` budgets, where zero
-  disables each cap. Every typed or raw encoder completes
-  within a quota before writing, so limit failures emit no partial output.
+  `MaxValues`, `MaxObjectMembers`, `MaxArrayElements`, `MaxValueDepth` and
+  `MaxNumberBytes` budgets, where zero disables each cap. Every typed or raw
+  encoder completes within a quota before writing, so limit failures emit no
+  partial output.
 - **Evidence, public surface, upstream, and reconsideration:**
   `TestEveryReaderStopsAtOneByteBeyondLimit`,
   `TestEveryEncoderHonorsExactNegativeAndMaximumOutputLimits`,
@@ -243,8 +244,11 @@ Authority URL: https://www.rfc-editor.org/rfc/rfc8259.txt
   Replacement mode gives `json.RawMessage` and `json.Unmarshaler` targets the
   original bytes. `MaxNestedLevels` optionally refuses deeper array and object
   nesting before assignment as a structural budget, up to encoding/json's
-  10,000-level cap, with `MaxValues`, `MaxObjectMembers` and `MaxNumberBytes`
-  as further structural budgets. Typed decoding follows Go numeric conversion;
+  10,000-level cap. `MaxValueDepth` counts edges from the root to every value,
+  including scalars, rather than counting open containers. `MaxValues` counts
+  values across the payload. `MaxObjectMembers` and `MaxArrayElements` apply
+  per container and `MaxNumberBytes` applies per number. Typed decoding follows
+  Go numeric conversion;
   `UseNumber` keeps the exact text of numbers decoded into interface-typed
   destinations as `json.Number`. `Validate` and `ValidateReader` apply the same
   input, duplicate and budget policy without a target. `Normalize` alone
