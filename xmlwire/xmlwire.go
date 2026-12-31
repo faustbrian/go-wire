@@ -106,6 +106,39 @@ func DecodeReader(reader io.Reader, target any, options DecodeOptions) error {
 	return nil
 }
 
+// DecodeFirst decodes one element into a non-nil pointer and returns the
+// strict encoding/xml decoder positioned immediately after it. Use this only
+// when the protocol owns the suffix. Unlike DecodeReader, it does not scan
+// for extra roots, impose a token depth limit or convert legacy charsets.
+//
+// The entire borrowed reader, including any suffix, is buffered before decoding.
+// Zero maxBytes selects DefaultMaxBytes. A negative limit or nil reader returns
+// wire.ErrValidation; oversize input returns ErrPayloadTooLarge. A bad target
+// returns wire.ErrTarget. Read and XML failures return wire.ErrParse and
+// assignment failures can return wire.ErrValidation. Errors are categorical:
+// peer-controlled diagnostics from the reader and decoder are not retained.
+//
+// The caller owns closure and deadlines. On failure the decoder is nil but the
+// target may be partially populated. On success use the decoder serially, not
+// the original reader, for suffix checks. Its tokens and errors are untrusted.
+func DecodeFirst(reader io.Reader, target any, maxBytes int64) (*xml.Decoder, error) {
+	if err := validateTarget(target); err != nil {
+		return nil, &wire.Error{Kind: wire.ErrorKindTarget, Format: wire.FormatXML, Op: "decode first", Err: err}
+	}
+	payload, err := readBounded(reader, maxBytes)
+	if err != nil {
+		if errors.Is(err, wire.ErrParse) {
+			return nil, parseError("read", nil)
+		}
+		return nil, err
+	}
+	decoder := xml.NewDecoder(bytes.NewReader(payload))
+	if err = decoder.Decode(target); err != nil {
+		return nil, &wire.Error{Kind: decodeErrorKind(err), Format: wire.FormatXML, Op: "decode first"}
+	}
+	return decoder, nil
+}
+
 // Root scans a bounded XML token stream and requires exactly one root element
 // within the depth policy. It returns the resolved namespace/local name, ignoring
 // ExpectedRoot. It is not schema/DTD validation and does not reject non-element
@@ -468,20 +501,24 @@ func (e charsetError) Error() string {
 func (e charsetError) Unwrap() error { return e.cause }
 
 func classifyDecodeError(op string, err error) error {
+	return &wire.Error{Kind: decodeErrorKind(err), Format: wire.FormatXML, Op: op, Err: err}
+}
+
+func decodeErrorKind(err error) wire.ErrorKind {
 	var syntaxError *xml.SyntaxError
 	if errors.As(err, &syntaxError) {
-		return parseError(op, err)
+		return wire.ErrorKindParse
 	}
 	var encodingError charsetError
 	if errors.As(err, &encodingError) {
-		return parseError(op, err)
+		return wire.ErrorKindParse
 	}
 	var numberError *strconv.NumError
 	var unmarshalError xml.UnmarshalError
 	if errors.As(err, &numberError) || errors.As(err, &unmarshalError) {
-		return validationError(op, err)
+		return wire.ErrorKindValidation
 	}
-	return parseError(op, err)
+	return wire.ErrorKindParse
 }
 
 func parseError(op string, err error) error {

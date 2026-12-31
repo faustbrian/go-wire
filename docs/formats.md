@@ -82,8 +82,12 @@ never replaced or written as a character reference. SOAP encoding stays UTF-8.
 
 ### XML
 
-- Parsing defaults to at most 1,000 nested elements. `MaxDepth` can tighten
-  the budget; zero selects the default.
+- Document decoding defaults to at most 1,000 nested elements. `MaxDepth` can
+  tighten the budget; zero selects the default.
+- `DecodeFirst` bounds all input bytes but does **not** pre-scan the document.
+  It decodes one element and leaves the suffix to the caller. Use it only with
+  known target shapes, a trusted nesting policy and a protocol that explicitly
+  defines which trailing tokens, if any, are acceptable.
 - No DTD validation, XSD validation, XPath, XSLT, canonical XML, digital
   signatures, entity fetching, or arbitrary charset registry.
 - Root token scanning does not reject character data outside the root, and

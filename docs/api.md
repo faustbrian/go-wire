@@ -92,6 +92,12 @@ source.
   XML document.
 - `DecodeReader(io.Reader, any, DecodeOptions) error` adds bounded stream
   reading.
+- `DecodeFirst(io.Reader, any, int64) (*xml.Decoder, error)` bounds the complete
+  input (zero uses `DefaultMaxBytes`) but decodes just the first element using
+  the strict standard decoder without charset conversion. The returned decoder
+  owns the buffered suffix. It does not check the document depth, require EOF,
+  or validate further content. Errors from this function omit reader and
+  decoder causes. Subsequent decoder calls return standard, sensitive errors.
 - `Root([]byte, DecodeOptions) (xml.Name, error)` validates a complete document
   and returns the resolved root namespace and local name.
 - `Encode(any, EncodeOptions) ([]byte, error)` serializes through

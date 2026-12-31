@@ -277,6 +277,12 @@ Strict XML is the default. Set `AllowNonStrict` only for a known peer whose
 malformation is intentionally accepted. Prefixes are not identities;
 `ExpectedRoot` compares the resolved namespace URL and local name.
 
+For protocols that define their own suffix, `xmlwire.DecodeFirst` buffers
+the whole response within a byte limit and decodes the first element.
+Continue with the returned decoder, not the original reader. Do not treat
+success as validation of the full document. Prefer `DecodeReader` for one
+root, a depth limit and a configurable charset policy.
+
 ## Encode XML
 
 ```go
@@ -677,6 +683,12 @@ source.
   XML document.
 - `DecodeReader(io.Reader, any, DecodeOptions) error` adds bounded stream
   reading.
+- `DecodeFirst(io.Reader, any, int64) (*xml.Decoder, error)` bounds the complete
+  input (zero uses `DefaultMaxBytes`) but decodes just the first element using
+  the strict standard decoder without charset conversion. The returned decoder
+  owns the buffered suffix. It does not check the document depth, require EOF,
+  or validate further content. Errors from this function omit reader and
+  decoder causes. Subsequent decoder calls return standard, sensitive errors.
 - `Root([]byte, DecodeOptions) (xml.Name, error)` validates a complete document
   and returns the resolved root namespace and local name.
 - `Encode(any, EncodeOptions) ([]byte, error)` serializes through
@@ -2301,6 +2313,11 @@ Raw-input quotas do not bound custom converter expansion or execution. Custom
 callbacks remain trusted, caller-owned collaborators; bound their output and
 work before using them with hostile inputs.
 
+Use `xmlwire.DecodeReader` for documents requiring a nesting limit. The opt-in
+`DecodeFirst` API bounds bytes but trusts the target's decoding behavior. Its
+returned decoder can expose peer-controlled text in tokens and errors. Do not
+log these or accept the first element as proof that an entire reply is valid.
+
 XML and SOAP require entity and nesting discipline. YAML aliases and recursive
 structures require limits. Binary formats require byte, depth, collection, and
 allocation bounds. Never assume equivalent semantics across formats.
@@ -2616,6 +2633,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Added
+
+- Use `xmlwire.DecodeFirst` for bounded replies whose protocol decides what
+  can follow the first XML element. The existing document readers still
+  validate a single root and check nesting before decoding.
 
 ## [3.3.0] - 2026-12-28
 
@@ -3394,8 +3417,12 @@ never replaced or written as a character reference. SOAP encoding stays UTF-8.
 
 ### XML
 
-- Parsing defaults to at most 1,000 nested elements. `MaxDepth` can tighten
-  the budget; zero selects the default.
+- Document decoding defaults to at most 1,000 nested elements. `MaxDepth` can
+  tighten the budget; zero selects the default.
+- `DecodeFirst` bounds all input bytes but does **not** pre-scan the document.
+  It decodes one element and leaves the suffix to the caller. Use it only with
+  known target shapes, a trusted nesting policy and a protocol that explicitly
+  defines which trailing tokens, if any, are acceptable.
 - No DTD validation, XSD validation, XPath, XSLT, canonical XML, digital
   signatures, entity fetching, or arbitrary charset registry.
 - Root token scanning does not reject character data outside the root, and
@@ -3795,6 +3822,9 @@ outside the package's ownership and must remain application-controlled.
 All eight format families have explicit byte admission and output quotas.
 Format-specific structural controls cover nesting, collections, aliases,
 extensions, and unsupported shapes as described in [formats](formats.md).
+The opt-in XML first-element reader admits bytes before decoding but does not
+scan nesting or trailing tokens. The caller owns those protocol decisions and
+must treat subsequent standard decoder errors as untrusted.
 Typed encoding checks cycles and depth before codec invocation. These
 controls are not a universal wall-clock or actual heap-allocation quota.
 Encoded values are caller-owned objects; custom codec work and dependency
