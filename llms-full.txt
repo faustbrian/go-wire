@@ -281,7 +281,13 @@ For protocols that define their own suffix, `xmlwire.DecodeFirst` buffers
 the whole response within a byte limit and decodes the first element.
 Continue with the returned decoder, not the original reader. Do not treat
 success as validation of the full document. Prefer `DecodeReader` for one
-root, a depth limit and a configurable charset policy.
+root and a depth limit.
+
+For a legacy first element, pass the protocol's own converter as the last
+argument to `xmlwire.DecodeFirstWithCharset`. A nil converter keeps the
+UTF-8-only behavior. The byte limit includes the original suffix. Choose
+a converter that bounds its own work and output. Read the suffix from the
+returned decoder so any converted bytes stay in order.
 
 ## Encode XML
 
@@ -689,6 +695,12 @@ source.
   owns the buffered suffix. It does not check the document depth, require EOF,
   or validate further content. Errors from this function omit reader and
   decoder causes. Subsequent decoder calls return standard, sensitive errors.
+- `DecodeFirstWithCharset(io.Reader, any, int64, func(string, io.Reader) (io.Reader, error)) (*xml.Decoder, error)`
+  borrows a standard `encoding/xml` charset callback under the same first-element
+  contract. Nil retains `DecodeFirst`'s UTF-8 policy. The limit covers raw input,
+  not converted bytes or callback work. The returned decoder can keep reading
+  converted bytes. Initial errors omit callback details. Later decoder errors
+  may contain peer data.
 - `Root([]byte, DecodeOptions) (xml.Name, error)` validates a complete document
   and returns the resolved root namespace and local name.
 - `Encode(any, EncodeOptions) ([]byte, error)` serializes through
@@ -2314,7 +2326,9 @@ callbacks remain trusted, caller-owned collaborators; bound their output and
 work before using them with hostile inputs.
 
 Use `xmlwire.DecodeReader` for documents requiring a nesting limit. The opt-in
-`DecodeFirst` API bounds bytes but trusts the target's decoding behavior. Its
+`DecodeFirst` and `DecodeFirstWithCharset` APIs bound the original bytes but
+trust target callbacks. The caller must bound the converter's work and output,
+including data buffered for later suffix processing. The
 returned decoder can expose peer-controlled text in tokens and errors. Do not
 log these or accept the first element as proof that an entire reply is valid.
 
@@ -2633,6 +2647,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Added
+
+- Pass a charset converter to `xmlwire.DecodeFirstWithCharset` when reading
+  one XML element. The existing `DecodeFirst` still requires UTF-8.
 
 ## [3.4.0] - 2026-12-31
 
@@ -3422,8 +3441,10 @@ never replaced or written as a character reference. SOAP encoding stays UTF-8.
 
 - Document decoding defaults to at most 1,000 nested elements. `MaxDepth` can
   tighten the budget; zero selects the default.
-- `DecodeFirst` bounds all input bytes but does **not** pre-scan the document.
-  It decodes one element and leaves the suffix to the caller. Use it only with
+- `DecodeFirst` and `DecodeFirstWithCharset` bound raw input bytes but do **not**
+  pre-scan the document. The latter allows an explicit converter. Neither
+  inherits the document reader's built-in charset selection.
+  Both decode one element and leave the suffix to the caller. Use them only with
   known target shapes, a trusted nesting policy and a protocol that explicitly
   defines which trailing tokens, if any, are acceptable.
 - No DTD validation, XSD validation, XPath, XSLT, canonical XML, digital
@@ -3827,7 +3848,8 @@ Format-specific structural controls cover nesting, collections, aliases,
 extensions, and unsupported shapes as described in [formats](formats.md).
 The opt-in XML first-element reader admits bytes before decoding but does not
 scan nesting or trailing tokens. The caller owns those protocol decisions and
-must treat subsequent standard decoder errors as untrusted.
+must treat subsequent standard decoder errors as untrusted. Custom charset
+readers must bound their own output and work through the end of the suffix.
 Typed encoding checks cycles and depth before codec invocation. These
 controls are not a universal wall-clock or actual heap-allocation quota.
 Encoded values are caller-owned objects; custom codec work and dependency
@@ -4203,7 +4225,7 @@ Authority URL: https://www.rfc-editor.org/rfc/rfc8259.txt
 <summary>Machine-auditable bindings</summary>
 
 ```json
-{"id":"WIRE-DEC-006","title":"XML strictness, namespaces, entities, and charsets","status":"resolved","owner":"wire maintainers","classification":"implementation-defined behavior","decision_scope":"defensive","specification":"XML 1.0 Fifth Edition and Namespaces in XML 1.0 Third Edition","version":"XML 1.0 Fifth Edition","source_authority":"xml10-source","section":"XML sections 2 through 4 and Namespaces sections 2 through 6","requirement_strength":"not specified","issue":"Go exposes recovery and charset hooks while XML and Namespaces define syntax and expanded names without selecting this package's safe profile.","interpretations":["Recover malformed markup by default.","Compare lexical prefixes.","Use strict resolved names and explicit charset conversion."],"peer_behavior":"Maintained-peer recovery, DTD, and charset behavior has not been assessed as a package interoperability guarantee.","selected_behavior":"Use strict parsing, one root, resolved namespace names, finite depth, no declared entity expansion, an explicit bounded charset allowlist for both decoding and optional single-byte encoding that fails on unrepresentable characters with MaxBytes capping the converted output and a matching declaration only when IncludeHeader is set, and xsi:nil recognized only in the XML Schema instance namespace for an explicit nillable value type that rejects empty content for numeric and boolean values without their own unmarshaler.","rationale":"Resolved names and explicit decoding avoid prefix, entity, and charset ambiguity at service boundaries.","security_consequences":"DTD entity expansion and unbounded recovery are not enabled by default.","resource_consequences":"Token depth and input bytes are bounded before recursive work.","compatibility_consequences":"Non-strict recovery and custom charset readers remain explicit opt-ins.","wire_consequences":"Output follows encoding/xml traversal and does not claim XML canonicalization or lexical prefix preservation.","executable_evidence":["TestDecodeNamespaceAwareFixture","TestDecodeCanExplicitlyRecoverNonStrictXML","TestDecodeDoesNotExpandDeclaredEntities","TestCharsetReaderContract","TestEncodeIsDeterministicAndConfigurable","TestEncodeCanWriteLatin1WithAMatchingDeclaration","TestEncodeCanWriteWindows1252","TestEncodeRejectsCharactersOutsideTheCharset","TestEncodeCharsetLabelsAndDefaults","TestNillableDistinguishesAbsentNilEmptyAndValue","TestNillableIgnoresNilOutsideTheSchemaInstanceNamespace","TestNillableRejectsContentInANilElementAndBadMarkers","TestNillableEncodesValueNilAndAbsence","TestNillableRefusesToEncodeAPresentNilPointerAsAbsent","TestNillableRejectsEmptyNumericAndBooleanContent","TestNillableTreatsOnlyXMLWhitespaceAsSpace","TestNillableLeavesEmptyContentToCustomUnmarshalers","TestNillableRejectsEmptyContentBehindPointers","TestEncodeCharsetMaxBytesCapsReturnedBytes","TestEncodeWindows1252RoundTripsEveryDefinedByte","TestEncodeWriterAndHeaderlessCharsetOutput"],"fixture_evidence":["xmlwire/testdata/shipment.xml","xmlwire/testdata/malformed.xml"],"fuzz_evidence":["FuzzDecode"],"interoperability_evidence":[],"differential_evidence":[],"public_apis":["xmlwire.Decode","xmlwire.Encode","xmlwire.Root","xmlwire.Nillable","xmlwire.EncodeOptions.Charset"],"documentation":["docs/specification-decisions.md","docs/formats.md"],"upstream_status":"The dated XML and Namespaces editions are pinned and monitored independently.","reconsider_when":"The Go XML contract, required charset set, or supported XML edition changes."}
+{"id":"WIRE-DEC-006","title":"XML strictness, namespaces, entities, and charsets","status":"resolved","owner":"wire maintainers","classification":"implementation-defined behavior","decision_scope":"defensive","specification":"XML 1.0 Fifth Edition and Namespaces in XML 1.0 Third Edition","version":"XML 1.0 Fifth Edition","source_authority":"xml10-source","section":"XML sections 2 through 4 and Namespaces sections 2 through 6","requirement_strength":"not specified","issue":"Go exposes recovery and charset hooks while XML and Namespaces define syntax and expanded names without selecting this package's safe profile.","interpretations":["Recover malformed markup by default.","Compare lexical prefixes.","Use strict resolved names and explicit charset conversion."],"peer_behavior":"Maintained-peer recovery, DTD, and charset behavior has not been assessed as a package interoperability guarantee.","selected_behavior":"Use strict parsing, one root, resolved namespace names, finite depth, no declared entity expansion, an explicit bounded charset allowlist for both decoding and optional single-byte encoding that fails on unrepresentable characters with MaxBytes capping the converted output and a matching declaration only when IncludeHeader is set, and xsi:nil recognized only in the XML Schema instance namespace for an explicit nillable value type that rejects empty content for numeric and boolean values without their own unmarshaler. First-element decoding instead leaves the suffix to the caller. It uses strict encoding/xml without a charset callback unless expressly supplied.","rationale":"Resolved names and explicit decoding avoid prefix, entity, and charset ambiguity at service boundaries.","security_consequences":"DTD entity expansion and unbounded recovery are not enabled by default.","resource_consequences":"Document decoding bounds token depth and input bytes before recursive work. First-element decoding bounds raw bytes only; callers own target depth, suffix checks and conversion work and output.","compatibility_consequences":"Non-strict recovery and custom charset readers remain explicit opt-ins.","wire_consequences":"Output follows encoding/xml traversal and does not claim XML canonicalization or lexical prefix preservation.","executable_evidence":["TestDecodeNamespaceAwareFixture","TestDecodeCanExplicitlyRecoverNonStrictXML","TestDecodeDoesNotExpandDeclaredEntities","TestCharsetReaderContract","TestEncodeIsDeterministicAndConfigurable","TestEncodeCanWriteLatin1WithAMatchingDeclaration","TestEncodeCanWriteWindows1252","TestEncodeRejectsCharactersOutsideTheCharset","TestEncodeCharsetLabelsAndDefaults","TestNillableDistinguishesAbsentNilEmptyAndValue","TestNillableIgnoresNilOutsideTheSchemaInstanceNamespace","TestNillableRejectsContentInANilElementAndBadMarkers","TestNillableEncodesValueNilAndAbsence","TestNillableRefusesToEncodeAPresentNilPointerAsAbsent","TestNillableRejectsEmptyNumericAndBooleanContent","TestNillableTreatsOnlyXMLWhitespaceAsSpace","TestNillableLeavesEmptyContentToCustomUnmarshalers","TestNillableRejectsEmptyContentBehindPointers","TestEncodeCharsetMaxBytesCapsReturnedBytes","TestEncodeWindows1252RoundTripsEveryDefinedByte","TestEncodeWriterAndHeaderlessCharsetOutput","TestDecodeFirstWithCharsetKeepsTheConvertedSuffix","TestDecodeFirstWithCharsetAdmitsRawInputBeforeConversion","TestDecodeFirstWithCharsetKeepsConversionOptIn","TestDecodeFirstWithCharsetRedactsFailures"],"fixture_evidence":["xmlwire/testdata/shipment.xml","xmlwire/testdata/malformed.xml"],"fuzz_evidence":["FuzzDecode"],"interoperability_evidence":[],"differential_evidence":[],"public_apis":["xmlwire.Decode","xmlwire.Encode","xmlwire.Root","xmlwire.Nillable","xmlwire.EncodeOptions.Charset","xmlwire.DecodeFirst","xmlwire.DecodeFirstWithCharset"],"documentation":["docs/specification-decisions.md","docs/formats.md"],"upstream_status":"The dated XML and Namespaces editions are pinned and monitored independently.","reconsider_when":"The Go XML contract, required charset set, or supported XML edition changes."}
 ```
 
 Authority URL: https://www.w3.org/TR/2008/REC-xml-20081126/
@@ -4233,7 +4255,11 @@ Additional authoritative source: `{"id":"xml-names-source","version":"Namespaces
   namespace URL plus local-name comparison, finite token depth, and no declared
   entity expansion are defaults. Non-strict recovery is opt-in. Built-in
   charset conversion is limited to UTF-8, ASCII, ISO-8859-1, and Windows-1252;
-  other declared encodings require an explicit reader. `EncodeOptions.Charset`
+  other declared encodings require an explicit reader. The first-element
+  APIs limit raw bytes but leave nesting and the suffix to the caller.
+  Only `DecodeFirstWithCharset` opts into caller-supplied conversion in
+  that mode. The caller owns conversion work and output.
+  `EncodeOptions.Charset`
   can write the same single-byte encodings, with a matching declaration when
   `IncludeHeader` is set, applies `MaxBytes` to the converted bytes, and
   fails, without output, on a character the encoding cannot represent.
@@ -4248,6 +4274,7 @@ Additional authoritative source: `{"id":"xml-names-source","version":"Namespaces
   `TestDecodeNamespaceAwareFixture`,
   `TestDecodeCanExplicitlyRecoverNonStrictXML`,
   `TestDecodeDoesNotExpandDeclaredEntities`, `TestCharsetReaderContract`,
+  the `TestDecodeFirstWithCharset*` cases,
   `TestEncodeIsDeterministicAndConfigurable`, the `TestEncode*Charset*` and
   `TestEncodeCanWrite*` tests and the `TestNillable*` tests cover `xmlwire`. Reconsider when
   Go's XML contract or a required vendor charset changes.

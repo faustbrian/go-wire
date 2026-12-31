@@ -25,7 +25,9 @@ callbacks remain trusted, caller-owned collaborators; bound their output and
 work before using them with hostile inputs.
 
 Use `xmlwire.DecodeReader` for documents requiring a nesting limit. The opt-in
-`DecodeFirst` API bounds bytes but trusts the target's decoding behavior. Its
+`DecodeFirst` and `DecodeFirstWithCharset` APIs bound the original bytes but
+trust target callbacks. The caller must bound the converter's work and output,
+including data buffered for later suffix processing. The
 returned decoder can expose peer-controlled text in tokens and errors. Do not
 log these or accept the first element as proof that an entire reply is valid.
 

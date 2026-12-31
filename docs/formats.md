@@ -84,8 +84,10 @@ never replaced or written as a character reference. SOAP encoding stays UTF-8.
 
 - Document decoding defaults to at most 1,000 nested elements. `MaxDepth` can
   tighten the budget; zero selects the default.
-- `DecodeFirst` bounds all input bytes but does **not** pre-scan the document.
-  It decodes one element and leaves the suffix to the caller. Use it only with
+- `DecodeFirst` and `DecodeFirstWithCharset` bound raw input bytes but do **not**
+  pre-scan the document. The latter allows an explicit converter. Neither
+  inherits the document reader's built-in charset selection.
+  Both decode one element and leave the suffix to the caller. Use them only with
   known target shapes, a trusted nesting policy and a protocol that explicitly
   defines which trailing tokens, if any, are acceptable.
 - No DTD validation, XSD validation, XPath, XSLT, canonical XML, digital
