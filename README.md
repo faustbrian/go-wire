@@ -13,7 +13,7 @@ write APIs.
 
 ## Status
 
-The latest published stable release is v3.4.0, using
+The latest published stable release is v3.5.0, using
 `github.com/faustbrian/go-wire/v3` for the v3 MessagePack admission and
 projection contract. Version 2 remains available for consumers not migrating,
 but does not include those narrowed controls. See the
@@ -34,7 +34,7 @@ as null. Validate required names when you load application configuration.
 ## Installation
 
 ```sh
-go get github.com/faustbrian/go-wire/v3@v3.4.0
+go get github.com/faustbrian/go-wire/v3@v3.5.0
 ```
 
 Import format packages explicitly, such as
