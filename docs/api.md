@@ -98,6 +98,12 @@ source.
   owns the buffered suffix. It does not check the document depth, require EOF,
   or validate further content. Errors from this function omit reader and
   decoder causes. Subsequent decoder calls return standard, sensitive errors.
+- `DecodeFirstWithCharset(io.Reader, any, int64, func(string, io.Reader) (io.Reader, error)) (*xml.Decoder, error)`
+  borrows a standard `encoding/xml` charset callback under the same first-element
+  contract. Nil retains `DecodeFirst`'s UTF-8 policy. The limit covers raw input,
+  not converted bytes or callback work. The returned decoder can keep reading
+  converted bytes. Initial errors omit callback details. Later decoder errors
+  may contain peer data.
 - `Root([]byte, DecodeOptions) (xml.Name, error)` validates a complete document
   and returns the resolved root namespace and local name.
 - `Encode(any, EncodeOptions) ([]byte, error)` serializes through

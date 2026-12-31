@@ -82,7 +82,13 @@ For protocols that define their own suffix, `xmlwire.DecodeFirst` buffers
 the whole response within a byte limit and decodes the first element.
 Continue with the returned decoder, not the original reader. Do not treat
 success as validation of the full document. Prefer `DecodeReader` for one
-root, a depth limit and a configurable charset policy.
+root and a depth limit.
+
+For a legacy first element, pass the protocol's own converter as the last
+argument to `xmlwire.DecodeFirstWithCharset`. A nil converter keeps the
+UTF-8-only behavior. The byte limit includes the original suffix. Choose
+a converter that bounds its own work and output. Read the suffix from the
+returned decoder so any converted bytes stay in order.
 
 ## Encode XML
 

@@ -31,7 +31,8 @@ Format-specific structural controls cover nesting, collections, aliases,
 extensions, and unsupported shapes as described in [formats](formats.md).
 The opt-in XML first-element reader admits bytes before decoding but does not
 scan nesting or trailing tokens. The caller owns those protocol decisions and
-must treat subsequent standard decoder errors as untrusted.
+must treat subsequent standard decoder errors as untrusted. Custom charset
+readers must bound their own output and work through the end of the suffix.
 Typed encoding checks cycles and depth before codec invocation. These
 controls are not a universal wall-clock or actual heap-allocation quota.
 Encoded values are caller-owned objects; custom codec work and dependency

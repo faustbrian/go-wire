@@ -122,6 +122,24 @@ func DecodeReader(reader io.Reader, target any, options DecodeOptions) error {
 // target may be partially populated. On success use the decoder serially, not
 // the original reader, for suffix checks. Its tokens and errors are untrusted.
 func DecodeFirst(reader io.Reader, target any, maxBytes int64) (*xml.Decoder, error) {
+	return DecodeFirstWithCharset(reader, target, maxBytes, nil)
+}
+
+// DecodeFirstWithCharset applies DecodeFirst's byte admission and suffix
+// contract with an explicit encoding/xml CharsetReader. A nil callback keeps
+// DecodeFirst's UTF-8 policy. It does not enable the document charset list.
+//
+// The raw limit covers the entire input before conversion or assignment.
+// The caller owns conversion work and output bounds. For a non-UTF-8 declaration
+// the callback must return a non-nil UTF-8 reader or an error. The returned
+// decoder can retain that reader for subsequent tokens. Initial failures omit
+// callback details; later decoder errors may contain peer data.
+func DecodeFirstWithCharset(
+	reader io.Reader,
+	target any,
+	maxBytes int64,
+	charsetReader func(string, io.Reader) (io.Reader, error),
+) (*xml.Decoder, error) {
 	if err := validateTarget(target); err != nil {
 		return nil, &wire.Error{Kind: wire.ErrorKindTarget, Format: wire.FormatXML, Op: "decode first", Err: err}
 	}
@@ -133,6 +151,7 @@ func DecodeFirst(reader io.Reader, target any, maxBytes int64) (*xml.Decoder, er
 		return nil, err
 	}
 	decoder := xml.NewDecoder(bytes.NewReader(payload))
+	decoder.CharsetReader = charsetReader
 	if err = decoder.Decode(target); err != nil {
 		return nil, &wire.Error{Kind: decodeErrorKind(err), Format: wire.FormatXML, Op: "decode first"}
 	}
