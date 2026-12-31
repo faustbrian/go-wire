@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Use `xmlwire.DecodeFirst` for bounded replies whose protocol decides what
+  can follow the first XML element. The existing document readers still
+  validate a single root and check nesting before decoding.
+
 ## [3.3.0] - 2026-12-28
 
 ### Added

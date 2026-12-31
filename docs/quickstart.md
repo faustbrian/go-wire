@@ -78,6 +78,12 @@ Strict XML is the default. Set `AllowNonStrict` only for a known peer whose
 malformation is intentionally accepted. Prefixes are not identities;
 `ExpectedRoot` compares the resolved namespace URL and local name.
 
+For protocols that define their own suffix, `xmlwire.DecodeFirst` buffers
+the whole response within a byte limit and decodes the first element.
+Continue with the returned decoder, not the original reader. Do not treat
+success as validation of the full document. Prefer `DecodeReader` for one
+root, a depth limit and a configurable charset policy.
+
 ## Encode XML
 
 ```go

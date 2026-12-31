@@ -24,6 +24,11 @@ Raw-input quotas do not bound custom converter expansion or execution. Custom
 callbacks remain trusted, caller-owned collaborators; bound their output and
 work before using them with hostile inputs.
 
+Use `xmlwire.DecodeReader` for documents requiring a nesting limit. The opt-in
+`DecodeFirst` API bounds bytes but trusts the target's decoding behavior. Its
+returned decoder can expose peer-controlled text in tokens and errors. Do not
+log these or accept the first element as proof that an entire reply is valid.
+
 XML and SOAP require entity and nesting discipline. YAML aliases and recursive
 structures require limits. Binary formats require byte, depth, collection, and
 allocation bounds. Never assume equivalent semantics across formats.
