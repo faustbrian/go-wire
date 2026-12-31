@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.4.0] - 2026-12-31
+
 ### Added
 
 - Use `xmlwire.DecodeFirst` for bounded replies whose protocol decides what
@@ -577,7 +579,8 @@ prose-only release alignment is outside that frozen history range.
 - The final hardening verdict records Go 1.25 compatibility, symmetric bounded
   APIs, current direct codec dependencies, and the remaining upstream risks.
 
-[Unreleased]: https://github.com/faustbrian/go-wire/compare/v3.3.0...HEAD
+[Unreleased]: https://github.com/faustbrian/go-wire/compare/v3.4.0...HEAD
+[3.4.0]: https://github.com/faustbrian/go-wire/compare/v3.3.0...v3.4.0
 [3.3.0]: https://github.com/faustbrian/go-wire/compare/v3.2.1...v3.3.0
 [3.2.1]: https://github.com/faustbrian/go-wire/compare/v3.2.0...v3.2.1
 [3.2.0]: https://github.com/faustbrian/go-wire/compare/v3.1.0...v3.2.0
