@@ -17,7 +17,7 @@ write APIs.
 
 ## Status
 
-The latest published stable release is v3.6.0, using
+The latest published stable release is v3.7.0, using
 `github.com/faustbrian/go-wire/v3` for the v3 MessagePack admission and
 projection contract. Version 2 remains available for consumers not migrating,
 but does not include those narrowed controls. See the
@@ -38,7 +38,7 @@ as null. Validate required names when you load application configuration.
 ## Installation
 
 ```sh
-go get github.com/faustbrian/go-wire/v3@v3.6.0
+go get github.com/faustbrian/go-wire/v3@v3.7.0
 ```
 
 Import format packages explicitly, such as
@@ -213,7 +213,7 @@ the same major; keep all imports within it. Existing v2 consumers remain on
 their selected version until deliberately migrated.
 
 ```sh
-go get github.com/faustbrian/go-wire/v3@v3.6.0
+go get github.com/faustbrian/go-wire/v3@v3.7.0
 ```
 
 The module supports Go 1.27.0 and newer. The
@@ -2571,7 +2571,7 @@ compatibility plan.
 ## Supported Versions
 
 The latest published stable major is
-[`github.com/faustbrian/go-wire/v3` v3.6.0](https://github.com/faustbrian/go-wire/releases/tag/v3.6.0).
+[`github.com/faustbrian/go-wire/v3` v3.7.0](https://github.com/faustbrian/go-wire/releases/tag/v3.7.0).
 V2.0.0 remains available at its separate module path, without v3's narrowed
 MessagePack admission and projection contract. The original v1 default-error
 rendering is not the categorical error contract introduced in v2; do not
@@ -2664,6 +2664,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [3.7.0] - 2027-01-01
 
 ### Added
 
@@ -3256,7 +3258,8 @@ prose-only release alignment is outside that frozen history range.
 - The final hardening verdict records Go 1.25 compatibility, symmetric bounded
   APIs, current direct codec dependencies, and the remaining upstream risks.
 
-[Unreleased]: https://github.com/faustbrian/go-wire/compare/v3.6.0...HEAD
+[Unreleased]: https://github.com/faustbrian/go-wire/compare/v3.7.0...HEAD
+[3.7.0]: https://github.com/faustbrian/go-wire/compare/v3.6.0...v3.7.0
 [3.6.0]: https://github.com/faustbrian/go-wire/compare/v3.5.0...v3.6.0
 [3.5.0]: https://github.com/faustbrian/go-wire/compare/v3.4.0...v3.5.0
 [3.4.0]: https://github.com/faustbrian/go-wire/compare/v3.3.0...v3.4.0
