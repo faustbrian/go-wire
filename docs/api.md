@@ -76,6 +76,14 @@ source.
 - `Validate([]byte, DecodeOptions) error` checks that the payload is exactly one
   JSON value within the byte and structural options, without a target.
   `DisallowUnknownFields` and `UseNumber` do not apply to it.
+- `Member` carries a decoded `Name` and an owned `Value` of type
+  `json.RawMessage`.
+- `ObjectMembers([]byte, DecodeOptions) ([]Member, error)` returns immediate
+  members of one object in source order without collapsing repeated names.
+  It applies Validate's input rules before returning any result. Arrays and
+  other valid roots match `wire.ErrValidation`. Values keep their exact bytes
+  without surrounding whitespace. Decoding options for struct fields and
+  interface numbers do not apply.
 - `ValidateReader(io.Reader, DecodeOptions) error` adds bounded stream reading.
 
 ## Package `xmlwire`
