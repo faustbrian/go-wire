@@ -3,6 +3,7 @@ package jsonwire_test
 import (
 	"bytes"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/faustbrian/go-wire/v3"
@@ -68,5 +69,35 @@ func TestObjectMembersFollowUTF8PolicyWithoutRewritingValues(t *testing.T) {
 	empty, err := jsonwire.ObjectMembers([]byte("{}"), jsonwire.DecodeOptions{})
 	if err != nil || len(empty) != 0 {
 		t.Fatalf("empty object: %v", err)
+	}
+}
+
+func TestObjectMembersKeepNestedAdmissionWhenValuesStayRaw(t *testing.T) {
+	t.Parallel()
+	const input = `{"context":[{"quantity":1e500,"quantity":1}]}`
+	members, err := jsonwire.ObjectMembers([]byte(input), jsonwire.DecodeOptions{})
+	if err != nil || len(members) != 1 || string(members[0].Value) != `[{"quantity":1e500,"quantity":1}]` {
+		t.Fatalf("unrestricted admission: %v", err)
+	}
+	for _, options := range []jsonwire.DecodeOptions{
+		{MaxNestedLevels: 2},
+		{MaxValues: 4},
+		{MaxObjectMembers: 1},
+		{MaxNumberBytes: 4},
+		{MaxValueDepth: 2},
+	} {
+		got, err := jsonwire.ObjectMembers([]byte(input), options)
+		if !errors.Is(err, wire.ErrSizeLimit) || got != nil {
+			t.Fatalf("nested limit ignored: %+v, %v", options, err)
+		}
+	}
+	// The outer object consumes one of encoding/json's 10,000 levels.
+	deep := `{"value":` + strings.Repeat("[", 9999) + "1" + strings.Repeat("]", 9999) + `}`
+	if _, err := jsonwire.ObjectMembers([]byte(deep), jsonwire.DecodeOptions{}); err != nil {
+		t.Fatalf("valid nesting refused: %v", err)
+	}
+	overflow := strings.Replace(deep, "1", "[1]", 1)
+	if got, err := jsonwire.ObjectMembers([]byte(overflow), jsonwire.DecodeOptions{}); !errors.Is(err, wire.ErrParse) || got != nil {
+		t.Fatalf("invalid nesting admitted: %v", err)
 	}
 }

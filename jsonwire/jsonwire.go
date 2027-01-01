@@ -126,9 +126,7 @@ func DecodeReaderWithNameCheck(reader io.Reader, target any, options DecodeOptio
 	if err != nil {
 		return err
 	}
-	if accept != nil || options.DisallowDuplicateNames || options.MaxNestedLevels > 0 || options.MaxValues > 0 ||
-		options.MaxObjectMembers > 0 || options.MaxNumberBytes > 0 || options.MaxArrayElements > 0 ||
-		options.MaxValueDepth > 0 {
+	if accept != nil || options.needsStructure() {
 		if err := validateStructure(payload, options, accept); err != nil {
 			return err
 		}
@@ -170,6 +168,12 @@ func ValidateReader(reader io.Reader, options DecodeOptions) error {
 		return err
 	}
 	return validationStructure(payload, options)
+}
+
+func (options DecodeOptions) needsStructure() bool {
+	return options.DisallowDuplicateNames || options.MaxNestedLevels > 0 || options.MaxValues > 0 ||
+		options.MaxObjectMembers > 0 || options.MaxNumberBytes > 0 || options.MaxArrayElements > 0 ||
+		options.MaxValueDepth > 0
 }
 
 // admit validates options and reads bounded UTF-8 input shared by decoding
