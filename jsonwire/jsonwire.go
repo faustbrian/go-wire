@@ -108,6 +108,16 @@ func Decode(payload []byte, target any, options DecodeOptions) error {
 // target mutated. Blocking/custom codec work is not cancellable through this
 // API. Size and budget refusals match wire.ErrSizeLimit.
 func DecodeReader(reader io.Reader, target any, options DecodeOptions) error {
+	return DecodeReaderWithNameCheck(reader, target, options, nil)
+}
+
+// DecodeReaderWithNameCheck applies DecodeReader's rules and, before assignment,
+// calls accept synchronously for each decoded object name at every depth until
+// a refusal or parse error. A false result returns wire.ErrValidation without
+// including the name. Names are untrusted; keep the predicate free of side
+// effects since later input can still fail. A nil predicate is equivalent to
+// DecodeReader. The predicate does not change field matching or check values.
+func DecodeReaderWithNameCheck(reader io.Reader, target any, options DecodeOptions, accept func(name string) bool) error {
 	if err := validateTarget(target); err != nil {
 		return &wire.Error{Kind: wire.ErrorKindTarget, Format: wire.FormatJSON, Op: "decode", Err: err}
 	}
@@ -116,10 +126,10 @@ func DecodeReader(reader io.Reader, target any, options DecodeOptions) error {
 	if err != nil {
 		return err
 	}
-	if options.DisallowDuplicateNames || options.MaxNestedLevels > 0 || options.MaxValues > 0 ||
+	if accept != nil || options.DisallowDuplicateNames || options.MaxNestedLevels > 0 || options.MaxValues > 0 ||
 		options.MaxObjectMembers > 0 || options.MaxNumberBytes > 0 || options.MaxArrayElements > 0 ||
 		options.MaxValueDepth > 0 {
-		if err := validateStructure(payload, options); err != nil {
+		if err := validateStructure(payload, options, accept); err != nil {
 			return err
 		}
 	}
@@ -185,18 +195,19 @@ func admit(reader io.Reader, options DecodeOptions, op string) ([]byte, error) {
 // structure carries the configured budgets and the running value count
 // through one walk of the payload.
 type structure struct {
+	accept  func(string) bool
 	options DecodeOptions
 	values  int
 }
 
 // validateStructure walks the payload once before assignment, refusing
 // repeated object names and values beyond the configured budgets.
-func validateStructure(payload []byte, options DecodeOptions) error {
+func validateStructure(payload []byte, options DecodeOptions, accept func(string) bool) error {
 	decoder := json.NewDecoder(bytes.NewReader(payload))
 	// Numbers are only measured here; json.Number avoids refusing a value such
 	// as 1e400 that the target itself may accept.
 	decoder.UseNumber()
-	walk := &structure{options: options}
+	walk := &structure{options: options, accept: accept}
 	if err := walk.value(decoder, 0); err != nil {
 		return err
 	}
@@ -206,7 +217,7 @@ func validateStructure(payload []byte, options DecodeOptions) error {
 // validationStructure applies the walk for Validate with its own operation
 // label so diagnostics distinguish validation from decoding.
 func validationStructure(payload []byte, options DecodeOptions) error {
-	err := validateStructure(payload, options)
+	err := validateStructure(payload, options, nil)
 	var wireErr *wire.Error
 	if errors.As(err, &wireErr) {
 		wireErr.Op = "validate"
@@ -260,6 +271,9 @@ func (walk *structure) value(decoder *json.Decoder, level int) error {
 				return sizeLimitError(fmt.Errorf("JSON object exceeds %d members", walk.options.MaxObjectMembers))
 			}
 			name := token.(string) // encoding/json guarantees object names are strings.
+			if walk.accept != nil && !walk.accept(name) {
+				return validationError("decode", errors.New("JSON object name is not allowed"))
+			}
 			if walk.options.DisallowDuplicateNames {
 				if _, exists := names[name]; exists {
 					return validationError("decode", errors.New("duplicate JSON object name"))

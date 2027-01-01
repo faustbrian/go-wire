@@ -58,6 +58,11 @@ if err != nil {
 }
 ```
 
+Use `jsonwire.DecodeReaderWithNameCheck` when a protocol restricts member
+names beyond Go's case-insensitive struct matching. The predicate sees decoded
+names in nested objects, including those inside arrays, before assignment.
+Keep duplicate detection enabled separately when the protocol requires it.
+
 Each format exposes explicit options and limits. See the
 [quickstart](docs/quickstart.md) for XML namespace validation, SOAP envelopes,
 and binary-format examples.
