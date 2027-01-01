@@ -20,12 +20,19 @@ type Member struct {
 // have no effect. Input is borrowed until return. No partial result is returned
 // on failure. A valid non-object matches wire.ErrValidation.
 func ObjectMembers(payload []byte, options DecodeOptions) ([]Member, error) {
-	if err := Validate(payload, options); err != nil {
+	payload, err := admit(bytes.NewReader(payload), options, "validate")
+	if err != nil {
 		return nil, err
 	}
+	// A complete syntax check preserves the document depth limit across
+	// RawMessage boundaries. Walk nested tokens only for structural policies
+	// or to report the original diagnostic for malformed input.
+	if options.needsStructure() || !json.Valid(payload) {
+		if err := validationStructure(payload, options); err != nil {
+			return nil, err
+		}
+	}
 
-	// Validate already consumed the complete document, including its closing
-	// delimiter and EOF. A second pass extracts raw values without a map.
 	decoder := json.NewDecoder(bytes.NewReader(payload))
 	decoder.UseNumber()
 	first, err := decoder.Token()

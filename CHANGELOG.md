@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Avoid decoding nested tokens just to read raw JSON object members when
+  no structural budget or duplicate check is enabled. Full syntax and
+  nesting checks still run before returning members.
+
 ## [3.7.0] - 2027-01-01
 
 ### Added
