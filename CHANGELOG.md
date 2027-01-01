@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.7.0] - 2027-01-01
+
 ### Added
 
 - Read a complete JSON object with `jsonwire.ObjectMembers`. Each member
@@ -598,7 +600,8 @@ prose-only release alignment is outside that frozen history range.
 - The final hardening verdict records Go 1.25 compatibility, symmetric bounded
   APIs, current direct codec dependencies, and the remaining upstream risks.
 
-[Unreleased]: https://github.com/faustbrian/go-wire/compare/v3.6.0...HEAD
+[Unreleased]: https://github.com/faustbrian/go-wire/compare/v3.7.0...HEAD
+[3.7.0]: https://github.com/faustbrian/go-wire/compare/v3.6.0...v3.7.0
 [3.6.0]: https://github.com/faustbrian/go-wire/compare/v3.5.0...v3.6.0
 [3.5.0]: https://github.com/faustbrian/go-wire/compare/v3.4.0...v3.5.0
 [3.4.0]: https://github.com/faustbrian/go-wire/compare/v3.3.0...v3.4.0
