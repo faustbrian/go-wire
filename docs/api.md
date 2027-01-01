@@ -64,6 +64,10 @@ source.
   non-nil pointer.
 - `DecodeReader(io.Reader, any, DecodeOptions) error` adds bounded stream
   reading.
+- `DecodeReaderWithNameCheck(io.Reader, any, DecodeOptions, func(string) bool) error`
+  checks decoded object names recursively before assignment. A nil check
+  preserves ordinary reader behavior. A refusal matches `wire.ErrValidation`
+  without quoting the name.
 - `Encode(any, EncodeOptions) ([]byte, error)` emits deterministic JSON.
 - `EncodeWriter(io.Writer, any, EncodeOptions) error` writes the same complete
   deterministic JSON document.

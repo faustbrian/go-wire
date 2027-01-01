@@ -62,6 +62,11 @@ if err != nil {
 }
 ```
 
+Use `jsonwire.DecodeReaderWithNameCheck` when a protocol restricts member
+names beyond Go's case-insensitive struct matching. The predicate sees decoded
+names in nested objects, including those inside arrays, before assignment.
+Keep duplicate detection enabled separately when the protocol requires it.
+
 Each format exposes explicit options and limits. See the
 [quickstart](docs/quickstart.md) for XML namespace validation, SOAP envelopes,
 and binary-format examples.
@@ -661,6 +666,10 @@ source.
   non-nil pointer.
 - `DecodeReader(io.Reader, any, DecodeOptions) error` adds bounded stream
   reading.
+- `DecodeReaderWithNameCheck(io.Reader, any, DecodeOptions, func(string) bool) error`
+  checks decoded object names recursively before assignment. A nil check
+  preserves ordinary reader behavior. A refusal matches `wire.ErrValidation`
+  without quoting the name.
 - `Encode(any, EncodeOptions) ([]byte, error)` emits deterministic JSON.
 - `EncodeWriter(io.Writer, any, EncodeOptions) error` writes the same complete
   deterministic JSON document.
@@ -2647,6 +2656,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Added
+
+- Check decoded JSON object names at every depth before assigning a reader
+  payload with `jsonwire.DecodeReaderWithNameCheck`.
 
 ## [3.5.0] - 2026-12-31
 
