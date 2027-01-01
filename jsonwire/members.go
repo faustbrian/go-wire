@@ -33,7 +33,13 @@ func ObjectMembers(payload []byte, options DecodeOptions) ([]Member, error) {
 		}
 	}
 
-	decoder := json.NewDecoder(bytes.NewReader(payload))
+	return decodeMembers(json.NewDecoder(bytes.NewReader(payload)))
+}
+
+// decodeMembers extracts the immediate object from the decoder. Admission
+// checks the complete document; a decoder error must still discard the
+// accumulated members rather than handing back a prefix.
+func decodeMembers(decoder *json.Decoder) ([]Member, error) {
 	decoder.UseNumber()
 	first, err := decoder.Token()
 	if err != nil {
@@ -49,15 +55,15 @@ func ObjectMembers(payload []byte, options DecodeOptions) ([]Member, error) {
 		if err != nil {
 			return nil, decodeError(err)
 		}
-		name, ok := key.(string)
-		if !ok {
-			return nil, validationError("decode", errors.New("expected a JSON object name"))
-		}
+		name := key.(string) // encoding/json only returns strings for object names.
 		var value json.RawMessage
 		if err := decoder.Decode(&value); err != nil {
 			return nil, decodeError(err)
 		}
 		members = append(members, Member{Name: name, Value: value})
+	}
+	if _, err := decoder.Token(); err != nil {
+		return nil, decodeError(err)
 	}
 	return members, nil
 }

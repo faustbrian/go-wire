@@ -73,6 +73,12 @@ type DecodeOptions struct {
 	// one. Zero disables the limit. Negative values fail validation. An
 	// excess matches wire.ErrSizeLimit before assignment.
 	MaxValueDepth int
+	// MaxTokens caps the total number of JSON tokens. Each scalar,
+	// object name, opening delimiter and closing delimiter counts once.
+	// Whitespace, commas and colons do not count. Zero disables the limit.
+	// Negative values fail validation. An excess matches wire.ErrSizeLimit
+	// before assignment.
+	MaxTokens int
 }
 
 // EncodeOptions controls JSON encoding behavior.
@@ -151,7 +157,7 @@ func DecodeReaderWithNameCheck(reader io.Reader, target any, options DecodeOptio
 
 // Validate checks that payload is exactly one UTF-8 JSON value within
 // MaxBytes and the structural options, without decoding into a target. It
-// applies DisallowDuplicateNames, MaxNestedLevels, MaxValues,
+// applies DisallowDuplicateNames, MaxNestedLevels, MaxTokens, MaxValues,
 // MaxObjectMembers, MaxArrayElements, MaxValueDepth, MaxNumberBytes and
 // ReplaceInvalidUTF8. DisallowUnknownFields and UseNumber only affect
 // target decoding and are ignored. Numbers outside the float64 range are
@@ -173,7 +179,7 @@ func ValidateReader(reader io.Reader, options DecodeOptions) error {
 func (options DecodeOptions) needsStructure() bool {
 	return options.DisallowDuplicateNames || options.MaxNestedLevels > 0 || options.MaxValues > 0 ||
 		options.MaxObjectMembers > 0 || options.MaxNumberBytes > 0 || options.MaxArrayElements > 0 ||
-		options.MaxValueDepth > 0
+		options.MaxValueDepth > 0 || options.MaxTokens > 0
 }
 
 // admit validates options and reads bounded UTF-8 input shared by decoding
@@ -183,7 +189,7 @@ func admit(reader io.Reader, options DecodeOptions, op string) ([]byte, error) {
 		return nil, validationError(op, errors.New("max nested levels must be between 0 and 10000"))
 	}
 	if options.MaxValues < 0 || options.MaxObjectMembers < 0 || options.MaxNumberBytes < 0 ||
-		options.MaxArrayElements < 0 || options.MaxValueDepth < 0 {
+		options.MaxArrayElements < 0 || options.MaxValueDepth < 0 || options.MaxTokens < 0 {
 		return nil, validationError(op, errors.New("structural budgets must not be negative"))
 	}
 	payload, err := readBounded(reader, options.MaxBytes)
@@ -202,6 +208,7 @@ type structure struct {
 	accept  func(string) bool
 	options DecodeOptions
 	values  int
+	tokens  int
 }
 
 // validateStructure walks the payload once before assignment, refusing
@@ -229,10 +236,21 @@ func validationStructure(payload []byte, options DecodeOptions) error {
 	return err
 }
 
-func (walk *structure) value(decoder *json.Decoder, level int) error {
+func (walk *structure) token(decoder *json.Decoder) (json.Token, error) {
+	if walk.options.MaxTokens > 0 {
+		if walk.tokens >= walk.options.MaxTokens {
+			return nil, sizeLimitError(fmt.Errorf("JSON payload exceeds %d tokens", walk.options.MaxTokens))
+		}
+		walk.tokens++
+	}
 	token, err := decoder.Token()
+	return token, decodeError(err)
+}
+
+func (walk *structure) value(decoder *json.Decoder, level int) error {
+	token, err := walk.token(decoder)
 	if err != nil {
-		return decodeError(err)
+		return err
 	}
 	if walk.options.MaxValueDepth > 0 && level > walk.options.MaxValueDepth {
 		return sizeLimitError(fmt.Errorf("JSON value exceeds depth %d", walk.options.MaxValueDepth))
@@ -266,9 +284,9 @@ func (walk *structure) value(decoder *json.Decoder, level int) error {
 		}
 		members := 0
 		for decoder.More() {
-			token, err := decoder.Token()
+			token, err := walk.token(decoder)
 			if err != nil {
-				return decodeError(err)
+				return err
 			}
 			members++
 			if walk.options.MaxObjectMembers > 0 && members > walk.options.MaxObjectMembers {
@@ -288,8 +306,8 @@ func (walk *structure) value(decoder *json.Decoder, level int) error {
 				return err
 			}
 		}
-		_, err = decoder.Token()
-		return decodeError(err)
+		_, err = walk.token(decoder)
+		return err
 	}
 	// A delimiter returned at the beginning of a JSON value can only be '[' or
 	// '{'; the object case is handled above.
@@ -301,8 +319,8 @@ func (walk *structure) value(decoder *json.Decoder, level int) error {
 			return err
 		}
 	}
-	_, err = decoder.Token()
-	return decodeError(err)
+	_, err = walk.token(decoder)
+	return err
 }
 
 func sizeLimitError(err error) error {

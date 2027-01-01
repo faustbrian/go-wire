@@ -321,14 +321,14 @@ func FuzzDecode(f *testing.F) {
 		// Duplicate names merge in the tree, so only distinct-name payloads apply.
 		budgets := jsonwire.DecodeOptions{
 			MaxBytes: 64 << 10, MaxValues: 8, MaxObjectMembers: 3, MaxNumberBytes: 6,
-			MaxArrayElements: 2, MaxValueDepth: 3,
+			MaxArrayElements: 2, MaxValueDepth: 3, MaxTokens: 12,
 		}
 		if decodeErr == nil && jsonwire.Validate(payload, jsonwire.DecodeOptions{MaxBytes: 64 << 10, DisallowDuplicateNames: true}) == nil {
 			var got jsonMeasures
 			got.visit(exact, 0)
 			within := got.values <= budgets.MaxValues && got.members <= budgets.MaxObjectMembers &&
 				got.numberBytes <= budgets.MaxNumberBytes && got.elements <= budgets.MaxArrayElements &&
-				got.depth <= budgets.MaxValueDepth
+				got.depth <= budgets.MaxValueDepth && got.tokens <= budgets.MaxTokens
 			if err := jsonwire.Validate(payload, budgets); (err == nil) != within {
 				t.Fatalf("Validate(budgets) = %v for %+v", err, got)
 			}
@@ -350,19 +350,22 @@ func FuzzDecode(f *testing.F) {
 
 // jsonMeasures collects independent budget measurements from the decoded tree.
 type jsonMeasures struct {
-	values, members, numberBytes, elements, depth int
+	values, members, numberBytes, elements, depth, tokens int
 }
 
 func (m *jsonMeasures) visit(value any, depth int) {
 	m.values++
+	m.tokens++
 	m.depth = max(m.depth, depth)
 	switch value := value.(type) {
 	case map[string]any:
+		m.tokens += 1 + len(value) // Closing brace and one token per decoded name.
 		m.members = max(m.members, len(value))
 		for _, child := range value {
 			m.visit(child, depth+1)
 		}
 	case []any:
+		m.tokens++ // Closing bracket.
 		m.elements = max(m.elements, len(value))
 		for _, child := range value {
 			m.visit(child, depth+1)

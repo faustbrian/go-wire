@@ -127,7 +127,7 @@ func TestDecodeBudgetsRejectNegativeOptions(t *testing.T) {
 
 	for _, options := range []jsonwire.DecodeOptions{
 		{MaxValues: -1}, {MaxObjectMembers: -1}, {MaxNumberBytes: -1},
-		{MaxArrayElements: -1}, {MaxValueDepth: -1},
+		{MaxArrayElements: -1}, {MaxValueDepth: -1}, {MaxTokens: -1},
 	} {
 		var target any
 		assertKind(t, jsonwire.Decode([]byte(`1`), &target, options), wire.ErrValidation)

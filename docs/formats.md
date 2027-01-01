@@ -67,7 +67,7 @@ never replaced or written as a character reference. SOAP encoding stays UTF-8.
   third-party input; `json.RawMessage` and `json.Unmarshaler` targets then
   receive the original bytes.
 - Nesting follows encoding/json's 10,000-level cap unless `MaxNestedLevels`
-  selects a smaller budget, checked before assignment. `MaxValues`,
+  selects a smaller budget, checked before assignment. `MaxTokens`, `MaxValues`,
   `MaxObjectMembers`, `MaxArrayElements`, `MaxValueDepth` and `MaxNumberBytes`
   apply at the same point. `Validate` checks a payload under the same policy
   without a target, and `UseNumber` keeps exact number text in interface-typed
