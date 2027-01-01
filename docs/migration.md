@@ -104,6 +104,9 @@ Behavior differences:
   `MaxValues`, `MaxObjectMembers`, `MaxArrayElements`, `MaxValueDepth` and
   `MaxNumberBytes` optionally bound the value count, members per object,
   elements per array, depth from the root and number length;
+- For a global `json.Decoder.Token` budget, choose `MaxTokens`. A value
+  budget excludes object names and closing delimiters. For example,
+  `[{"x":0}]` uses six tokens but only three values;
 - `UseNumber` replaces `json.Decoder.UseNumber()` and keeps exact
   `json.Number` text in interface-typed destinations;
 - invalid targets use `wire.ErrTarget`, byte limits use `wire.ErrSizeLimit`,

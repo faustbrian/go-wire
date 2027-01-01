@@ -43,13 +43,16 @@ source.
 - `DecodeOptions` contains `MaxBytes`, `DisallowUnknownFields`,
   `DisallowDuplicateNames`, `MaxNestedLevels`, `ReplaceInvalidUTF8`,
   `MaxValues`, `MaxObjectMembers`, `MaxArrayElements`, `MaxValueDepth`,
-  `MaxNumberBytes`, and `UseNumber`.
+  `MaxNumberBytes`, `MaxTokens`, and `UseNumber`.
   `MaxNestedLevels` caps nested arrays and objects before assignment, with a
   root array or object at level one; zero keeps encoding/json's own limit and
   a refusal matches `wire.ErrSizeLimit`. `ReplaceInvalidUTF8` admits invalid
   UTF-8 inside strings by replacing each invalid byte with U+FFFD, as
   encoding/json does. `MaxValues` caps all values in the payload (object names
-  excluded). `MaxObjectMembers` and `MaxArrayElements` count direct members
+  excluded). `MaxTokens` counts each scalar, object name and opening or
+  closing delimiter across the document. For example, `{"a":1}` counts as
+  four tokens but two values. Spaces, commas and colons do not count.
+  `MaxObjectMembers` and `MaxArrayElements` count direct members
   and elements separately for each object and array. `MaxValueDepth` counts
   steps from the root (zero) to any value, including a scalar. With a limit
   of one, `[[]]` passes and `[[0]]` fails. In contrast, both have two

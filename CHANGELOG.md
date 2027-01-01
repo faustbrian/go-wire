@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `jsonwire.DecodeOptions.MaxTokens` limits the total number of JSON tokens
+  before assignment. It counts object names and closing delimiters as well
+  as values. The default leaves existing readers unchanged.
+
 ## [3.7.1] - 2027-01-01
 
 ### Fixed

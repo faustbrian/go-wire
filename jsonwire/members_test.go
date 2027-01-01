@@ -44,6 +44,8 @@ func TestObjectMembersRejectWholeDocumentWithoutPartialResults(t *testing.T) {
 		{`[{}]`, jsonwire.DecodeOptions{}, wire.ErrValidation},
 		{`null`, jsonwire.DecodeOptions{}, wire.ErrValidation},
 		{`{}`, jsonwire.DecodeOptions{MaxBytes: -1}, wire.ErrValidation},
+		{`{}`, jsonwire.DecodeOptions{MaxTokens: -1}, wire.ErrValidation},
+		{`{}`, jsonwire.DecodeOptions{MaxTokens: 1}, wire.ErrSizeLimit},
 		{`{}`, jsonwire.DecodeOptions{MaxBytes: 1}, wire.ErrSizeLimit},
 		{`{"x":1,"x":2}`, jsonwire.DecodeOptions{MaxObjectMembers: 1}, wire.ErrSizeLimit},
 		{`{"x":[1,2]}`, jsonwire.DecodeOptions{MaxArrayElements: 1}, wire.ErrSizeLimit},
