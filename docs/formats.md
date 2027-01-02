@@ -66,6 +66,9 @@ never replaced or written as a character reference. SOAP encoding stays UTF-8.
   recovery only through the explicit `ReplaceInvalidUTF8` option for
   third-party input; `json.RawMessage` and `json.Unmarshaler` targets then
   receive the original bytes.
+- Unpaired surrogate escapes are valid UTF-8 bytes. Go replaces them with
+  U+FFFD when decoding strings. Call `ValidUnicode` on bounded input before
+  decoding to reject them without rejecting an intentional U+FFFD.
 - Nesting follows encoding/json's 10,000-level cap unless `MaxNestedLevels`
   selects a smaller budget, checked before assignment. `MaxTokens`, `MaxValues`,
   `MaxObjectMembers`, `MaxArrayElements`, `MaxValueDepth` and `MaxNumberBytes`

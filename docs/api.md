@@ -63,6 +63,10 @@ source.
   text; typed numbers and `json.Unmarshaler` targets are unaffected.
 - `EncodeOptions` contains `MaxBytes`, `Indent`, and `DisableHTMLEscaping`.
 - `NormalizeOptions` contains `MaxBytes`.
+- `ValidUnicode([]byte) bool` checks UTF-8 and JSON Unicode escapes in names
+  and values. It rejects unpaired surrogates but accepts an explicit U+FFFD.
+  Bound the bytes before calling it and still use `Validate` or a decoder
+  for JSON syntax. It neither retains nor changes the input.
 - `Decode([]byte, any, DecodeOptions) error` decodes exactly one value into a
   non-nil pointer.
 - `DecodeReader(io.Reader, any, DecodeOptions) error` adds bounded stream

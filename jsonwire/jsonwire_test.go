@@ -289,6 +289,10 @@ func FuzzDecode(f *testing.F) {
 	f.Add([]byte{'{', '"', 'v', '"', ':', '"', 0xff, '"', '}'})
 	f.Add([]byte("{\"v\":\"\xed\xa0\x80\xc0\x80\xe2\x82\"}"))
 	f.Add([]byte(`{"n":1e400}`))
+	f.Add([]byte(`"\ud83d\ude80"`))
+	f.Add([]byte(`"\udfff"`))
+	f.Add([]byte(`"\\uD800"`))
+	f.Add([]byte(`"\uD800\uDc`))
 	f.Add([]byte(`[[1,2],[null,true]]`))
 	f.Add([]byte(`{"a":[0,1,2]}`))
 	f.Add([]byte(`[[[[]]]]`))
@@ -302,6 +306,7 @@ func FuzzDecode(f *testing.F) {
 	f.Add([]byte(strings.Repeat("[", 10_001) + "0" + strings.Repeat("]", 10_001)))
 
 	f.Fuzz(func(t *testing.T, payload []byte) {
+		validUnicode := jsonwire.ValidUnicode(payload)
 		var target any
 		_ = jsonwire.Decode(payload, &target, jsonwire.DecodeOptions{MaxBytes: 64 << 10})
 		_ = jsonwire.Decode(payload, &target, jsonwire.DecodeOptions{
@@ -338,6 +343,14 @@ func FuzzDecode(f *testing.F) {
 		var want any
 		if json.Unmarshal(payload, &want) != nil || len(payload) > 64<<10 {
 			return
+		}
+		// In a single JSON string without an explicit U+FFFD, its presence
+		// after decoding means encoding/json repaired malformed Unicode.
+		if s, ok := want.(string); ok {
+			explicitReplacement := bytes.Contains(payload, []byte("\uFFFD")) || bytes.Contains(bytes.ToLower(payload), []byte(`\ufffd`))
+			if !explicitReplacement && validUnicode == strings.ContainsRune(s, '\uFFFD') {
+				t.Fatalf("ValidUnicode = %t, json.Unmarshal decoded %q", validUnicode, s)
+			}
 		}
 		var got any
 		if err := jsonwire.Decode(payload, &got, jsonwire.DecodeOptions{

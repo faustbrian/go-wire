@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `jsonwire.ValidUnicode` checks bounded JSON bytes for invalid UTF-8 and
+  unpaired surrogate escapes before decoding. Existing decoders are unchanged.
+
 ## [3.8.0] - 2027-01-01
 
 ### Added

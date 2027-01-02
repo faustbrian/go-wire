@@ -665,6 +665,10 @@ source.
   text; typed numbers and `json.Unmarshaler` targets are unaffected.
 - `EncodeOptions` contains `MaxBytes`, `Indent`, and `DisableHTMLEscaping`.
 - `NormalizeOptions` contains `MaxBytes`.
+- `ValidUnicode([]byte) bool` checks UTF-8 and JSON Unicode escapes in names
+  and values. It rejects unpaired surrogates but accepts an explicit U+FFFD.
+  Bound the bytes before calling it and still use `Validate` or a decoder
+  for JSON syntax. It neither retains nor changes the input.
 - `Decode([]byte, any, DecodeOptions) error` decodes exactly one value into a
   non-nil pointer.
 - `DecodeReader(io.Reader, any, DecodeOptions) error` adds bounded stream
@@ -2671,6 +2675,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `jsonwire.ValidUnicode` checks bounded JSON bytes for invalid UTF-8 and
+  unpaired surrogate escapes before decoding. Existing decoders are unchanged.
+
 ## [3.8.0] - 2027-01-01
 
 ### Added
@@ -3483,6 +3492,9 @@ never replaced or written as a character reference. SOAP encoding stays UTF-8.
   recovery only through the explicit `ReplaceInvalidUTF8` option for
   third-party input; `json.RawMessage` and `json.Unmarshaler` targets then
   receive the original bytes.
+- Unpaired surrogate escapes are valid UTF-8 bytes. Go replaces them with
+  U+FFFD when decoding strings. Call `ValidUnicode` on bounded input before
+  decoding to reject them without rejecting an intentional U+FFFD.
 - Nesting follows encoding/json's 10,000-level cap unless `MaxNestedLevels`
   selects a smaller budget, checked before assignment. `MaxTokens`, `MaxValues`,
   `MaxObjectMembers`, `MaxArrayElements`, `MaxValueDepth` and `MaxNumberBytes`
@@ -4219,7 +4231,7 @@ Authority URL: https://www.rfc-editor.org/rfc/rfc9110.txt
 <summary>Machine-auditable bindings</summary>
 
 ```json
-{"id":"WIRE-DEC-005","title":"JSON names, numbers, Unicode, and normalization","status":"resolved","owner":"wire maintainers","classification":"interoperability policy","decision_scope":"recommended","specification":"RFC 8259 JSON","version":"RFC 8259","source_authority":"rfc8259-source","section":"Sections 4, 6, and 8.1","requirement_strength":"SHOULD","issue":"RFC 8259 recommends unique names, permits number-range variation, and requires UTF-8 on open ecosystems while Go accepts duplicate names and invalid UTF-8.","interpretations":["Reject duplicate names unconditionally.","Preserve first or last duplicate values.","Expose compatibility defaults with explicit strictness."],"peer_behavior":"Go encoding/json replaces invalid UTF-8 and uses last-value duplicate handling, which deliberately differs from strict package options.","selected_behavior":"Require valid UTF-8 by default, offer explicit encoding/json-compatible U+FFFD replacement for third-party input, preserve Go numeric conversion by default with explicit exact json.Number decoding for interface-typed destinations, retain last-value duplicate compatibility by default, provide recursive exact-name duplicate rejection explicitly, offer optional structural budgets checked before assignment, and offer target-free validation under the same input policy.","rationale":"The default preserves established Go compatibility while exposing a bounded strict boundary for ambiguous objects.","security_consequences":"Strict mode rejects exact-name duplicate members and invalid UTF-8 parser differentials. Duplicate rejection compares names exactly, while struct decoding matches field names case-insensitively, so case-variant names are not rejected. Replacement mode deliberately accepts encoding/json's invalid UTF-8 recovery; raw targets still receive the original bytes.","resource_consequences":"Duplicate detection and normalization remain bounded by input limits.","compatibility_consequences":"Existing last-value behavior remains available while strict consumers can reject duplicates before destination mutation.","wire_consequences":"Normalize preserves number lexemes, orders keys, compacts whitespace, and strips only an initial UTF-8 BOM.","executable_evidence":["TestDuplicateNameValidationDefinesEveryJSONShape","TestJSONRejectsInvalidUTF8AcceptedByStandardLibrary","TestDecodeRejectsMalformedAndTrailingValues","TestNormalizeMakesVendorJSONCanonical","TestDecodeCanReplaceInvalidUTF8LikeEncodingJSON","TestReplaceInvalidUTF8MatchesEncodingJSON","TestReplacedNameCollidesWithLiteralReplacementCharacter","TestRawTargetsReceiveInvalidUTF8Unchanged","TestDecodeCanBoundNestedLevels","TestStructurePreflightAcceptsNumbersOutsideFloat64Range","TestDecodeCanKeepExactNumbersInUntypedTargets","TestValidateChecksOneValueWithoutATarget","TestValidateReaderMatchesValidate","TestValidateCapsNestingLikeDecode"],"fixture_evidence":["jsonwire/testdata/valid.json","jsonwire/testdata/malformed.json"],"fuzz_evidence":["FuzzDecode"],"interoperability_evidence":[],"differential_evidence":["specification/interoperability.tsv"],"public_apis":["jsonwire.Decode","jsonwire.Normalize","jsonwire.Validate","jsonwire.ValidateReader"],"documentation":["docs/specification-decisions.md","docs/formats.md"],"upstream_status":"RFC 8259 errata are monitored; no stricter duplicate-name requirement is adopted.","reconsider_when":"A compatibility-governed profile changes the duplicate-name default or JSON source authority."}
+{"id":"WIRE-DEC-005","title":"JSON names, numbers, Unicode, and normalization","status":"resolved","owner":"wire maintainers","classification":"interoperability policy","decision_scope":"recommended","specification":"RFC 8259 JSON","version":"RFC 8259","source_authority":"rfc8259-source","section":"Sections 4, 6, 8.1 and 8.2","requirement_strength":"SHOULD","issue":"RFC 8259 recommends unique names, permits number-range variation, and requires UTF-8 on open ecosystems while Go accepts duplicate names and invalid UTF-8.","interpretations":["Reject duplicate names unconditionally.","Preserve first or last duplicate values.","Expose compatibility defaults with explicit strictness."],"peer_behavior":"Go encoding/json replaces invalid UTF-8 and uses last-value duplicate handling, which deliberately differs from strict package options. Go also replaces unpaired surrogate escapes when decoding strings.","selected_behavior":"Require valid UTF-8 by default, offer explicit encoding/json-compatible U+FFFD replacement for third-party input, preserve Go numeric conversion by default with explicit exact json.Number decoding for interface-typed destinations, retain last-value duplicate compatibility by default, provide recursive exact-name duplicate rejection explicitly, offer optional structural budgets checked before assignment, and offer target-free validation under the same input policy. Offer ValidUnicode separately to reject malformed UTF-8 and unpaired surrogate escapes on caller-bounded bytes without parsing JSON.","rationale":"The default preserves established Go compatibility while exposing a bounded strict boundary for ambiguous objects.","security_consequences":"Strict mode rejects exact-name duplicate members and invalid UTF-8 parser differentials. Duplicate rejection compares names exactly, while struct decoding matches field names case-insensitively, so case-variant names are not rejected. Replacement mode deliberately accepts encoding/json's invalid UTF-8 recovery; raw targets still receive the original bytes.","resource_consequences":"Duplicate detection and normalization remain bounded by input limits.","compatibility_consequences":"Existing last-value behavior remains available while strict consumers can reject duplicates before destination mutation.","wire_consequences":"Normalize preserves number lexemes, orders keys, compacts whitespace, and strips only an initial UTF-8 BOM.","executable_evidence":["TestDuplicateNameValidationDefinesEveryJSONShape","TestJSONRejectsInvalidUTF8AcceptedByStandardLibrary","TestDecodeRejectsMalformedAndTrailingValues","TestNormalizeMakesVendorJSONCanonical","TestDecodeCanReplaceInvalidUTF8LikeEncodingJSON","TestReplaceInvalidUTF8MatchesEncodingJSON","TestReplacedNameCollidesWithLiteralReplacementCharacter","TestRawTargetsReceiveInvalidUTF8Unchanged","TestDecodeCanBoundNestedLevels","TestStructurePreflightAcceptsNumbersOutsideFloat64Range","TestDecodeCanKeepExactNumbersInUntypedTargets","TestValidateChecksOneValueWithoutATarget","TestValidateReaderMatchesValidate","TestValidateCapsNestingLikeDecode","TestValidUnicode","TestDecodeStillReplacesUnpairedSurrogates"],"fixture_evidence":["jsonwire/testdata/valid.json","jsonwire/testdata/malformed.json"],"fuzz_evidence":["FuzzDecode"],"interoperability_evidence":[],"differential_evidence":["specification/interoperability.tsv"],"public_apis":["jsonwire.Decode","jsonwire.Normalize","jsonwire.Validate","jsonwire.ValidateReader","jsonwire.ValidUnicode"],"documentation":["docs/specification-decisions.md","docs/formats.md"],"upstream_status":"RFC 8259 errata are monitored; no stricter duplicate-name requirement is adopted.","reconsider_when":"A compatibility-governed profile changes the duplicate-name default or JSON source authority."}
 ```
 
 Authority URL: https://www.rfc-editor.org/rfc/rfc8259.txt
@@ -4243,7 +4255,11 @@ Authority URL: https://www.rfc-editor.org/rfc/rfc8259.txt
   Decode requires valid UTF-8 and one
   value unless `ReplaceInvalidUTF8` explicitly selects encoding/json's
   per-byte U+FFFD replacement inside strings for third-party input; invalid
-  bytes outside strings stay malformed. Duplicate-name rejection is explicit
+  bytes outside strings stay malformed. For protocols that cannot accept
+  [unpaired surrogate escapes](https://www.rfc-editor.org/rfc/rfc8259.html#section-8.2),
+  `ValidUnicode` checks caller-bounded bytes before Go can replace those
+  escapes in a name or value. It leaves JSON syntax to the decoder.
+  Duplicate-name rejection is explicit
   and recursive through `DisallowDuplicateNames`; compatibility default
   retains Go's last-value behavior. Duplicate rejection compares names
   exactly, while struct decoding matches names case-insensitively, so it
@@ -4266,6 +4282,7 @@ Authority URL: https://www.rfc-editor.org/rfc/rfc8259.txt
 - **Evidence, public surface, upstream, and reconsideration:**
   `TestDuplicateNameValidationDefinesEveryJSONShape`,
   `TestJSONRejectsInvalidUTF8AcceptedByStandardLibrary`,
+  `TestValidUnicode`, `TestDecodeStillReplacesUnpairedSurrogates`,
   `TestDecodeCanReplaceInvalidUTF8LikeEncodingJSON`,
   `TestReplaceInvalidUTF8MatchesEncodingJSON`,
   `TestReplacedNameCollidesWithLiteralReplacementCharacter`,
@@ -4277,7 +4294,7 @@ Authority URL: https://www.rfc-editor.org/rfc/rfc8259.txt
   `TestValidateChecksOneValueWithoutATarget`,
   `TestValidateReaderMatchesValidate`,
   `TestValidateCapsNestingLikeDecode`, and
-  `TestNormalizeMakesVendorJSONCanonical` cover `Decode`, `Validate` and
+  `TestNormalizeMakesVendorJSONCanonical` cover `ValidUnicode`, `Decode`, `Validate` and
   `Normalize`.
   Reconsider duplicate defaults only as a compatibility-governed change.
 
